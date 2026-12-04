@@ -24,12 +24,14 @@ export function CMSProvider({
 }) {
   const [config, setConfig] = useState<CMSConfig>(initialConfig ?? DEFAULT_CMS_CONFIG);
 
+  const refreshSequence = React.useRef(0);
   const refresh = useCallback(async () => {
+    const sequence = ++refreshSequence.current;
     try {
       const res = await fetch("/api/cms", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        if (data.ok && data.config) {
+        if (sequence === refreshSequence.current && data.ok && data.config) {
           setConfig(data.config);
         }
       }
@@ -43,7 +45,12 @@ export function CMSProvider({
     const timer = window.setTimeout(() => {
       void refresh();
     }, 1000);
-    return () => window.clearTimeout(timer);
+    const onFocus = () => { void refresh(); };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", onFocus);
+    };
   }, [refresh]);
 
   const getProduct = useCallback(

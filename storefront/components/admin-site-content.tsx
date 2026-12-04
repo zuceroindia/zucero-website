@@ -4,7 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 import type { CMSConfig } from "@/lib/cms";
 import {
   defaultFooterGroups, defaultHomepageEditorial, defaultJournal, homepageSections, metadataPages, orderedHomepageSections,
-  type EditorialPage, type JournalArticle, type SiteLink,
+  type EditorialPage, type HomepageSpotlight, type JournalArticle, type SiteLink,
 } from "@/lib/site-content";
 import styles from "./admin-catalog-editor.module.css";
 
@@ -233,6 +233,35 @@ export function NavigationEditor({ config, onChange }: EditorProps) {
       summary={(group) => group.title} row={(group, update) => <>
         <TextField label="Group name" value={group.title} onChange={(title) => update({ ...group, title })} />
         <LinkFields links={group.links} onChange={(links) => update({ ...group, links })} />
+      </>} />
+  </div>;
+}
+
+
+export function SpotlightEditor({ config, onChange, upload }: EditorProps & { upload: Upload }) {
+  return <div className={styles.panel}>
+    <h3>Product and offer spotlights</h3>
+    <p>Choose a product to use its name, description, first photo and link automatically. Leave the product blank to create an offer or announcement.</p>
+    <OrderedFields<HomepageSpotlight> label="spotlight" items={config.homepageSpotlights ?? []}
+      onChange={(homepageSpotlights) => onChange({ ...config, homepageSpotlights })}
+      create={() => ({ id: crypto.randomUUID(), enabled: false, productSlug: "", eyebrow: "", title: "", body: "", image: "", imageAlt: "", buttonLabel: "", href: "" })}
+      itemKey={(item) => item.id}
+      summary={(item) => item.title || config.products.find(({ slug }) => slug === item.productSlug)?.name || "New spotlight"}
+      row={(item, update) => <>
+        <label className={styles.field}>Featured product
+          <select aria-label="Featured product" value={item.productSlug} onChange={(event) => update({ ...item, productSlug: event.target.value })}>
+            <option value="">Offer or announcement</option>
+            {config.products.map((product) => <option key={product.slug} value={product.slug}>{product.name}</option>)}
+          </select>
+        </label>
+        <label><input type="checkbox" checked={item.enabled} onChange={(event) => update({ ...item, enabled: event.target.checked })} /> Show on homepage</label>
+        <TextField label="Spotlight title" value={item.title} onChange={(title) => update({ ...item, title })} />
+        <TextField label="Spotlight label" value={item.eyebrow} onChange={(eyebrow) => update({ ...item, eyebrow })} />
+        <TextField label="Spotlight text" value={item.body} onChange={(body) => update({ ...item, body })} multiline />
+        <ImageUpload label="Spotlight image URL" value={item.image} onChange={(image) => update({ ...item, image })} upload={upload} />
+        <TextField label="Image description" value={item.imageAlt} onChange={(imageAlt) => update({ ...item, imageAlt })} />
+        <TextField label="Button label" value={item.buttonLabel} onChange={(buttonLabel) => update({ ...item, buttonLabel })} />
+        <TextField label="Button destination" value={item.href} onChange={(href) => update({ ...item, href })} />
       </>} />
   </div>;
 }

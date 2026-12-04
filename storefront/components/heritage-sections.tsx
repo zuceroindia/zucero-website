@@ -6,6 +6,7 @@ import { defaultHomepageEditorial, defaultJournal, type HomepageSection } from "
 import { formatPrice } from "@/lib/catalog";
 import { useCMS } from "@/components/cms-provider";
 import { SectionDivider } from "@/components/section-divider";
+import { CollectionProductPhotos } from "@/components/collection-product-photos";
 import { EditorialParagraphs } from "@/components/editorial-paragraphs";
 import type { CMSSectionLayout } from "@/lib/cms";
 import { CMSSectionFrame, centeredLayout, cmsSectionStyle } from "@/components/cms-section-frame";
@@ -64,18 +65,9 @@ export function CollectionSection() {
       </CMSSectionFrame>
       <div className="heritage-product-grid">
         {products.map((product) => <article className="heritage-product" key={product.slug}>
-          <div className="heritage-picture heritage-product-picture">
-            <Image
-              src={product.image}
-              alt={product.name}
-              fill
-              sizes="(max-width: 760px) 88vw, 42vw"
-            />
-            <div className="heritage-image-title">
-              <h3>{product.name}</h3>
-            </div>
-          </div>
+          <CollectionProductPhotos product={product} />
           <div className="heritage-product-details">
+            <h3>{product.name}</h3>
             <p className="eyebrow">{product.eyebrow}</p>
             <span className="heritage-rule" />
             <div className="heritage-product-story">

@@ -22,7 +22,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { HomepageEditorialFields, HomepageOrderEditor, LinkFields, NavigationEditor, OrderedFields, PageAndJournalEditor, TextField } from "@/components/admin-site-content";
+import { HomepageEditorialFields, HomepageOrderEditor, LinkFields, NavigationEditor, OrderedFields, PageAndJournalEditor, SpotlightEditor, TextField } from "@/components/admin-site-content";
 import { AdminCatalogEditor } from "@/components/admin-catalog-editor";
 import { validateCatalog } from "@/lib/catalog-editor";
 import { AdminCouponManager } from "@/components/admin-coupon-manager";
@@ -51,6 +51,7 @@ type MainTab =
 
 type HomeSubTab =
   | "order"
+  | "spotlights"
   | "hero"
   | "storyCarousel"
   | "collection"
@@ -145,6 +146,7 @@ export function AdminCMSEditor() {
   const [guideSubTab, setGuideSubTab] = useState<GuideSubTab>("desiKhand");
   const [selectedProductIdx, setSelectedProductIdx] = useState(0);
   const [commitMessage, setCommitMessage] = useState("");
+  const [waitingForLive, setWaitingForLive] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error" | "info"; message: string } | null>(null);
 
   const showToast = (type: "success" | "error" | "info", message: string) => {
@@ -176,6 +178,27 @@ export function AdminCMSEditor() {
     return () => window.clearTimeout(timer);
   }, [loadData]);
 
+  const savedRevision = originalConfig?.updatedAt;
+  useEffect(() => {
+    if (!waitingForLive || !savedRevision) return;
+    let active = true;
+    const timer = window.setInterval(async () => {
+      try {
+        const response = await fetch("/api/cms", { cache: "no-store" });
+        const data = await response.json();
+        if (active && response.ok && data.config?.updatedAt === savedRevision) setWaitingForLive(false);
+      } catch {
+        // Leave the pending state visible until the public revision is confirmed.
+      }
+    }, 5000);
+    const stop = window.setTimeout(() => window.clearInterval(timer), 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.clearTimeout(stop);
+    };
+  }, [savedRevision, waitingForLive]);
+
   const isDirty = Boolean(
     config && originalConfig && JSON.stringify(config) !== JSON.stringify(originalConfig)
   );
@@ -204,7 +227,12 @@ export function AdminCMSEditor() {
 
       const data = await res.json();
       if (res.ok && data.success) {
-        showToast("success", "Changes saved & committed! Live website updated.");
+        setWaitingForLive(!data.liveConfirmed);
+        if (data.liveConfirmed) {
+          showToast("success", "Changes saved & committed! Live website updated.");
+        } else {
+          showToast("info", "Changes saved. The public website has not yet confirmed this revision.");
+        }
         setConfig(data.config);
         setOriginalConfig(data.config);
         setCommitMessage("");
@@ -231,7 +259,12 @@ export function AdminCMSEditor() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        showToast("success", "Successfully rolled back to snapshot!");
+        setWaitingForLive(!data.liveConfirmed);
+        if (data.liveConfirmed) {
+          showToast("success", "Successfully rolled back to snapshot!");
+        } else {
+          showToast("info", "Previous version restored in storage. Public verification is pending.");
+        }
         setConfig(data.config);
         setOriginalConfig(JSON.parse(JSON.stringify(data.config)));
         if (data.commits) setCommits(data.commits);
@@ -629,7 +662,7 @@ export function AdminCMSEditor() {
     );
   };
 
-  const homeLayoutMeta: Record<Exclude<HomeSubTab, "customSections" | "order">, { key: string; label: string; imageEnabled: boolean; imageNote?: string }> = {
+  const homeLayoutMeta: Record<Exclude<HomeSubTab, "customSections" | "order" | "spotlights">, { key: string; label: string; imageEnabled: boolean; imageNote?: string }> = {
     hero: { key: "homepage.hero", label: "Hero Banner", imageEnabled: false, imageNote: "Use the Hero Poster Image control above. Alignment changes the hero copy." },
     storyCarousel: { key: "homepage.storyCarousel", label: "Story Carousel", imageEnabled: false, imageNote: "Each story slide already has its own image. Alignment changes all carousel card captions." },
     collection: { key: "homepage.collection", label: "The Collection", imageEnabled: true },
@@ -705,11 +738,11 @@ export function AdminCMSEditor() {
                 width: 8,
                 height: 8,
                 borderRadius: "50%",
-                background: isDirty ? "#facc15" : "#4ade80",
-                boxShadow: isDirty ? "0 0 8px #facc15" : "0 0 8px #4ade80",
+                background: isDirty || waitingForLive ? "#facc15" : "#4ade80",
+                boxShadow: isDirty || waitingForLive ? "0 0 8px #facc15" : "0 0 8px #4ade80",
               }}
             />
-            {isDirty ? "Unsaved Changes" : "Live & Synced"}
+            {isDirty ? "Unsaved Changes" : waitingForLive ? "Saved · awaiting live confirmation" : "Live & Synced"}
           </div>
 
           <span style={{ fontSize: "0.82rem", color: "#d8cca8" }}>
@@ -901,6 +934,7 @@ export function AdminCMSEditor() {
           <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
             {[
               { id: "order", label: "Section Order" },
+              { id: "spotlights", label: "Product & Offer Spotlights" },
               { id: "hero", label: "Hero Banner" },
               { id: "storyCarousel", label: "Story Carousel" },
               { id: "collection", label: "04 · Collection Page" },
@@ -929,6 +963,7 @@ export function AdminCMSEditor() {
           </div>
 
           {homeSubTab === "order" && <HomepageOrderEditor config={config} onChange={setConfig} />}
+          {homeSubTab === "spotlights" && <SpotlightEditor config={config} onChange={setConfig} upload={handleImageUpload} />}
           {homeSubTab === "whyZucero" && <div style={cardStyle}>
             <TextField label="Banner button destination" value={config.homepage.whyZuceroButtonLink ?? ""}
               onChange={(whyZuceroButtonLink) => setConfig({ ...config, homepage: { ...config.homepage, whyZuceroButtonLink } })} />
@@ -2119,8 +2154,8 @@ export function AdminCMSEditor() {
             </div>
           )}
 
-          {homeSubTab !== "customSections" && homeSubTab !== "order" && (() => {
-            const meta = homeLayoutMeta[homeSubTab as Exclude<HomeSubTab, "customSections" | "order">];
+          {homeSubTab !== "customSections" && homeSubTab !== "order" && homeSubTab !== "spotlights" && (() => {
+            const meta = homeLayoutMeta[homeSubTab as Exclude<HomeSubTab, "customSections" | "order" | "spotlights">];
             return renderSectionLayoutControls(meta.key, meta.label, {
               imageEnabled: meta.imageEnabled,
               imageNote: meta.imageNote,

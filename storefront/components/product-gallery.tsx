@@ -2,15 +2,13 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
-import type { Product } from "@/lib/catalog";
+import { productPhotos, type Product } from "@/lib/catalog";
 
 export function ProductGallery({ product, selectedVariantId }: { product: Product; selectedVariantId?: string }) {
   const currentVariant = product.variants.find((item) => item.id === selectedVariantId) ?? product.variants[0];
   const photos = currentVariant.galleryPhotos && currentVariant.galleryPhotos.length > 0
     ? currentVariant.galleryPhotos
-    : [
-        { src: product.image, label: `${product.name} jar` },
-      ];
+    : productPhotos(product);
 
   const [active, setActive] = useState(0);
   const zoom = useRef<HTMLDialogElement>(null);
@@ -36,7 +34,7 @@ export function ProductGallery({ product, selectedVariantId }: { product: Produc
             fill
             priority
             sizes="(max-width: 900px) 92vw, 48vw"
-            style={{ objectFit: "contain" }}
+            style={{ objectFit: "contain", objectPosition: currentPhoto.position ?? "center" }}
           />
           <Expand className="zoom-icon" size={22} />
         </button>

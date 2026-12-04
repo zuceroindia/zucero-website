@@ -33,6 +33,13 @@ const schema = z.object({
   promotionLinks: z.array(destination.optional()),
   headerLinks: z.array(link).max(35),
   heroLinks: z.array(link).max(25).optional(),
+  spotlights: z.array(z.object({
+    id, enabled: z.boolean(), productSlug: z.union([slug, z.literal("")]), eyebrow: z.string().max(150),
+    title: z.string().max(150), body: z.string().max(3000), image, imageAlt: z.string().max(240),
+    buttonLabel: z.string().max(150), href: destination,
+  }).refine((item) => !item.enabled || item.productSlug || !!item.title.trim(), {
+    message: "Give this spotlight a title or select a product.", path: ["title"],
+  })).max(20).optional(),
   footer: z.array(z.object({ id, title, links: z.array(link).max(35) })).max(15).optional(),
   homepageEditorial: z.object({
     craftCaption: body, craftBody: body, slowTitle: body, slowBody: body, slowCaptionLabel: body, slowCaption: body,
@@ -45,7 +52,7 @@ const schema = z.object({
 export function siteContentIssue(config: CMSConfig): string | undefined {
   const values = schema.safeParse({ pages: config.editorialPages, journal: config.journal, headerLinks: config.header.navLinks,
     heroLinks: config.homepage.heroQuickLinks, footer: config.footerGroups, homepageEditorial: config.homepageEditorial,
-    metadata: config.pageMetadata, guideSections: [config.guides?.desiKhand?.sections, config.guides?.sugarAlternatives?.sections],
+    metadata: config.pageMetadata, spotlights: config.homepageSpotlights, guideSections: [config.guides?.desiKhand?.sections, config.guides?.sugarAlternatives?.sections],
     promotionLinks: [config.promotions.popupLink, config.homepage.whyZuceroButtonLink] });
   if (!values.success) {
     const issue = values.error.issues[0];

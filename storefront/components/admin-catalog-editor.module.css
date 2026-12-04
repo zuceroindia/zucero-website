@@ -66,3 +66,8 @@
 .option > :not(summary) { margin-top: .8rem; }
 .media, .photo { display: grid; gap: .65rem; }
 .media img { object-fit: contain; }
+
+.photoList { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.photoList > li[data-drop-target="true"] { outline: 2px solid #8a6616; }
+.dragHandle { display: inline-flex; align-items: center; cursor: grab; padding: .25rem; }
+.dragHandle:active { cursor: grabbing; }

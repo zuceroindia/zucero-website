@@ -12,6 +12,11 @@ const mediaUrl = z.string().trim().max(2000).refine((value) => {
   }
 }, "Use a site-relative path or an HTTPS image URL.");
 
+const photo = z.object({
+  src: mediaUrl, label: z.string().trim().min(1).max(240),
+  position: z.enum(["top", "center", "bottom"]).optional(),
+});
+
 const variantSchema = z.object({
   id: slug,
   label: z.string().trim().min(1).max(100),
@@ -21,7 +26,7 @@ const variantSchema = z.object({
   packedWeightGrams: z.number().int().positive().max(30_000),
   pricePaise: z.number().int().positive().max(10_000_000).nullable(),
   hsn: z.string().trim().regex(/^\d{4}(?:\d{2}){0,2}$/, "Use a 4, 6, or 8 digit HSN code."),
-  galleryPhotos: z.array(z.object({ src: mediaUrl, label: z.string().trim().min(1).max(240) })).max(30).optional(),
+  galleryPhotos: z.array(photo).max(30).optional(),
 }).refine((variant) => variant.packedWeightGrams >= variant.netWeightGrams, {
   message: "Packed weight must be at least the net weight.", path: ["packedWeightGrams"],
 });
@@ -34,6 +39,7 @@ const productSchema = z.object({
   description: z.string().trim().max(5000),
   ingredients: z.string().trim().max(3000),
   image: mediaUrl,
+  galleryPhotos: z.array(photo).max(30).optional(),
   cartImage: z.union([mediaUrl, z.literal("")]).optional(),
   variants: z.array(variantSchema).min(1).max(30),
 }).refine((product) => product.status === "hidden" || product.variants.some((variant) => variant.enabled !== false && variant.pricePaise !== null), {

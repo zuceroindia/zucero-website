@@ -1,6 +1,6 @@
 export const homepageSections = [
   ["hero", "Hero banner"], ["storyCarousel", "Story carousel"], ["problem", "The sugar problem"],
-  ["nature", "Nature’s solution"], ["craft", "The craft"], ["collection", "Collection"],
+  ["nature", "Nature’s solution"], ["craft", "The craft"], ["spotlights", "Product and offer spotlights"], ["collection", "Collection"],
   ["philosophy", "Our philosophy"], ["slowSweetness", "Slow sweetness"], ["founder", "Founder story"],
   ["rituals", "Everyday rituals"], ["journal", "From the journal"], ["customSections", "Custom sections"],
   ["whyZucero", "Why Zucero exists"], ["reviews", "Customer reviews"], ["launchList", "Launch list"],
@@ -9,6 +9,19 @@ export const homepageSections = [
 export type HomepageSection = typeof homepageSections[number][0];
 export type HomepageSectionSetting = { id: HomepageSection; enabled: boolean };
 export const defaultHomepageSections: HomepageSectionSetting[] = homepageSections.map(([id]) => ({ id, enabled: true }));
+
+export type HomepageSpotlight = {
+  id: string;
+  enabled: boolean;
+  productSlug: string;
+  eyebrow: string;
+  title: string;
+  body: string;
+  image: string;
+  imageAlt: string;
+  buttonLabel: string;
+  href: string;
+};
 
 export type SiteLink = { label: string; href: string };
 export type FooterGroup = { id: string; title: string; links: SiteLink[] };

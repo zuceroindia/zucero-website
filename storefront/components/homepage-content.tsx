@@ -7,6 +7,7 @@ import {
   DynamicCustomSections, DynamicHeroSection, DynamicLaunchListSection,
   DynamicNatureSection, DynamicProblemSection, DynamicWhyZuceroSection,
 } from "@/components/dynamic-home-sections";
+import { HomepageSpotlights } from "@/components/homepage-spotlights";
 import { HeritageSection } from "@/components/heritage-sections";
 import { LocationConsent } from "@/components/location-consent";
 import { SiteFooter } from "@/components/site-footer";
@@ -24,6 +25,7 @@ export function HomepageContent() {
     problem: <DynamicProblemSection />,
     nature: <DynamicNatureSection />,
     craft: <HeritageSection section="craft" />,
+    spotlights: <HomepageSpotlights />,
     collection: <HeritageSection section="collection" />,
     philosophy: <HeritageSection section="philosophy" />,
     slowSweetness: <HeritageSection section="slowSweetness" />,

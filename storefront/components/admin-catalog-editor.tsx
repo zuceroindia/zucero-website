@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import type { ReactNode } from "react";
-import type { Product, ProductVariant } from "@/lib/catalog";
+import { AdminProductPhotos } from "@/components/admin-product-photos";
+import { productPhotos, type Product, type ProductVariant } from "@/lib/catalog";
 import styles from "./admin-catalog-editor.module.css";
 
 type UploadImage = (file: File, onUploaded: (url: string) => void) => Promise<void>;
@@ -106,6 +107,10 @@ export function AdminCatalogEditor({ products, savedProducts, selectedIndex, onS
           <ImageField label="Main image" value={product.image} uploadImage={uploadImage} onChange={(image) => updateProduct({ image })} />
           <ImageField label="Cart image (optional)" value={product.cartImage ?? ""} uploadImage={uploadImage} onChange={(cartImage) => updateProduct({ cartImage })} />
         </div>
+        <AdminProductPhotos key={product.slug} label="Storefront product photos"
+          description="The first photo is the cover on the homepage and collection. The product page uses this gallery unless the selected option has its own photos."
+          photos={product.galleryPhotos ?? productPhotos(product)} onChange={(galleryPhotos) => updateProduct({ galleryPhotos })}
+          productName={product.name} fallbackImage={product.image} upload={uploadImage} />
         <div className={styles.toolbar}>
           <h3>Sizes and options</h3>
           <button type="button" onClick={() => updateProduct({ variants: [...product.variants, newOption(product.variants[0]?.hsn)] })}>Add option</button>
@@ -131,28 +136,9 @@ export function AdminCatalogEditor({ products, savedProducts, selectedIndex, onS
               <Field label="Net weight (g)"><input type="number" min="1" value={option.netWeightGrams || ""} onChange={(event) => updateOption(option.id, { netWeightGrams: Number(event.target.value) })} /></Field>
               <Field label="Packed weight (g)"><input type="number" min="1" value={option.packedWeightGrams || ""} onChange={(event) => updateOption(option.id, { packedWeightGrams: Number(event.target.value) })} /></Field>
             </div>
-            <div className={styles.toolbar}>
-              <h4>Option gallery</h4>
-              <button type="button" onClick={() => updateOption(option.id, { galleryPhotos: [...(option.galleryPhotos ?? []), { src: product.image, label: product.name }] })}>Add photo</button>
-            </div>
-            {(option.galleryPhotos ?? []).map((photo, position, photos) => (
-              <div className={styles.photo} key={position}>
-                <ImageField label={`Gallery image ${position + 1}`} value={photo.src} uploadImage={uploadImage} onChange={(src) => {
-                  updateOption(option.id, { galleryPhotos: photos.map((entry, i) => i === position ? { ...entry, src } : entry) });
-                }} />
-                <Field label="Image description"><input value={photo.label} onChange={(event) => {
-                  updateOption(option.id, { galleryPhotos: photos.map((entry, i) => i === position ? { ...entry, label: event.target.value } : entry) });
-                }} /></Field>
-                <div className={styles.actions}>
-                  <button type="button" disabled={position === 0} onClick={() => {
-                    const reordered = [...photos];
-                    [reordered[position - 1], reordered[position]] = [photo, reordered[position - 1]];
-                    updateOption(option.id, { galleryPhotos: reordered });
-                  }}>Move up</button>
-                  <button type="button" onClick={() => updateOption(option.id, { galleryPhotos: photos.filter((_, i) => i !== position) })}>Remove photo</button>
-                </div>
-              </div>
-            ))}
+            <AdminProductPhotos label={`Photos for ${option.label}`} photos={option.galleryPhotos ?? []}
+              onChange={(galleryPhotos) => updateOption(option.id, { galleryPhotos })} productName={product.name}
+              fallbackImage={productPhotos(product)[0].src} upload={uploadImage} />
             <button type="button" disabled={product.variants.length < 2} onClick={() => {
               if (window.confirm(`Remove the "${option.label}" option from this product?`)) {
                 updateProduct({ variants: product.variants.filter(({ id }) => id !== option.id) });

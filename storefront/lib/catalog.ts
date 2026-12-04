@@ -1,6 +1,7 @@
 export type GalleryPhoto = {
   src: string;
   label: string;
+  position?: "top" | "center" | "bottom";
 };
 
 export type ProductVariant = {
@@ -25,6 +26,7 @@ export type Product = {
   description: string;
   image: string;
   cartImage?: string;
+  galleryPhotos?: GalleryPhoto[];
   ingredients: string;
   variants: ProductVariant[];
 };
@@ -133,6 +135,10 @@ export const products: Product[] = [
     ],
   },
 ];
+
+export function productPhotos(product: Product): GalleryPhoto[] {
+  return product.galleryPhotos?.length ? product.galleryPhotos : [{ src: product.image, label: product.name }];
+}
 
 export function formatPrice(pricePaise: number | null) {
   if (pricePaise === null) return "Price to be confirmed";

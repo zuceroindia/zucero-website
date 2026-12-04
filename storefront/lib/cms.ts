@@ -1,5 +1,5 @@
 import { publishedGuideDefaults } from "@/lib/guide-content";
-import { defaultFooterGroups, defaultHomepageEditorial, defaultHomepageSections, defaultJournal, founderHomepageParagraphs, orderedHomepageSections, type EditorialPage, type FooterGroup, type HomepageEditorial, type HomepageSectionSetting, type JournalContent, type PageMetadataOverride } from "@/lib/site-content";
+import { defaultFooterGroups, defaultHomepageEditorial, defaultHomepageSections, defaultJournal, founderHomepageParagraphs, orderedHomepageSections, type EditorialPage, type FooterGroup, type HomepageEditorial, type HomepageSectionSetting, type HomepageSpotlight, type JournalContent, type PageMetadataOverride } from "@/lib/site-content";
 import type { Product, ProductVariant } from "@/lib/catalog";
 export type { Product, ProductVariant };
 import { products as defaultProducts } from "@/lib/catalog";
@@ -252,6 +252,7 @@ export type CMSConfig = {
   homepage: CMSHomepage;
   homepageSections?: HomepageSectionSetting[];
   homepageEditorial?: HomepageEditorial;
+  homepageSpotlights?: HomepageSpotlight[];
   editorialPages?: EditorialPage[];
   journal?: JournalContent;
   footerGroups?: FooterGroup[];
@@ -368,6 +369,7 @@ export const DEFAULT_CMS_CONFIG: CMSConfig = {
   },
   homepageSections: defaultHomepageSections,
   homepageEditorial: defaultHomepageEditorial,
+  homepageSpotlights: [],
   editorialPages: [],
   journal: defaultJournal,
   footerGroups: defaultFooterGroups,
@@ -703,6 +705,7 @@ export function mergeWithDefaultCMS(partial?: Partial<CMSConfig> | null): CMSCon
   return {
     homepageSections: orderedHomepageSections(partial.homepageSections),
     homepageEditorial: { ...defaultHomepageEditorial, ...partial.homepageEditorial },
+    homepageSpotlights: Array.isArray(partial.homepageSpotlights) ? partial.homepageSpotlights : [],
     editorialPages: Array.isArray(partial.editorialPages) ? partial.editorialPages : [],
     journal: { ...defaultJournal, ...partial.journal },
     footerGroups: Array.isArray(partial.footerGroups) ? partial.footerGroups : defaultFooterGroups,
@@ -853,6 +856,7 @@ export function mergeWithDefaultCMS(partial?: Partial<CMSConfig> | null): CMSCon
 export function publicCMSConfig(config: CMSConfig): CMSConfig {
   const visible = {
     ...config,
+    homepageSpotlights: config.homepageSpotlights?.filter((spotlight) => spotlight.enabled),
     editorialPages: config.editorialPages?.filter((page) => page.visible),
     journal: config.journal && { ...config.journal, articles: config.journal.articles.filter((article) => article.visible) },
   };

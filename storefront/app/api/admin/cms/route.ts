@@ -1,3 +1,4 @@
+import { getLiveCMSConfig } from "@/lib/cms";
 import { siteContentIssue } from "@/lib/site-content-validation";
 import { validateCatalog } from "@/lib/catalog-editor";
 import { NextResponse } from "next/server";
@@ -61,7 +62,16 @@ async function update(request: Request, rollback: boolean) {
         ? body.commitMessage.trim().slice(0, 200)
         : "updating website content";
     const result = await publishCMS(config, body.expectedUpdatedAt, history, message);
-    return NextResponse.json({ ok: true, success: true, ...result });
+    let liveConfirmed = false;
+    for (const delay of [0, 300, 800]) {
+      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+      const live = await getLiveCMSConfig({ requireCurrentCatalog: true }).catch(() => null);
+      if (live?.updatedAt === result.config.updatedAt) {
+        liveConfirmed = true;
+        break;
+      }
+    }
+    return NextResponse.json({ ok: true, success: true, liveConfirmed, ...result });
   } catch (error) {
     if (error instanceof CMSConflict) {
       return NextResponse.json({ error: error.message }, { status: 409 });

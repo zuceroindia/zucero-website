@@ -44,6 +44,7 @@ export async function getEditableCMSConfig() {
       saved.products = catalog.products;
       saved.editorialPages = catalog.editorialPages;
       saved.journal = catalog.journal;
+      saved.homepageSpotlights = catalog.homepageSpotlights ?? saved.homepageSpotlights;
     } else {
       throw new Error("The editable website revision is missing.");
     }
@@ -120,6 +121,7 @@ export async function publishCMS(
       products: config.products,
       editorialPages: config.editorialPages,
       journal: config.journal,
+      homepageSpotlights: config.homepageSpotlights,
     });
   }
   await upload(CMS_BUCKET, CMS_CONFIG_PATH, publicCMSConfig(config));
@@ -131,7 +133,7 @@ export function isEditableCMSConfig(value: unknown): value is CMSConfig {
   const input = value as Record<string, unknown>;
   return Object.entries(DEFAULT_CMS_CONFIG).every(([key, defaultValue]) => {
     const field = input[key];
-    if (field === undefined && ["editorialPages", "homepageSections", "homepageEditorial", "journal", "footerGroups", "pageMetadata"].includes(key)) return true;
+    if (field === undefined && ["editorialPages", "homepageSections", "homepageSpotlights", "homepageEditorial", "journal", "footerGroups", "pageMetadata"].includes(key)) return true;
     if (Array.isArray(defaultValue)) return Array.isArray(field);
     if (defaultValue && typeof defaultValue === "object") {
       return !!field && typeof field === "object" && !Array.isArray(field);
