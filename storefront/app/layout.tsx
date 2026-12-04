@@ -7,6 +7,9 @@ import { PublicWhatsAppWidget } from "@/components/public-whatsapp-widget";
 import { GoogleAnalytics } from "@/components/google-analytics";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, coreKeywords, safeJsonLd, socialProfiles } from "@/lib/seo";
 
+// Server-render the current CMS snapshot, even when storage is configured after build.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: "Zucero",

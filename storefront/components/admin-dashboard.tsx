@@ -621,17 +621,10 @@ export function AdminDashboard() {
           <Download size={16} />
           Supabase Data Export
         </button>
-        <button
-          type="button"
-          className={styles.tabBtn}
-          aria-disabled="true"
-          title="Update Live Website"
-          onClick={() => undefined}
-          style={{ cursor: "default" }}
-        >
+        <Link href="/admin/website" className={styles.tabBtn}>
           <Globe size={16} />
           Update Live Website
-        </button>
+        </Link>
       </nav>
 
       {/* ─── TAB 1: OVERVIEW ─── */}

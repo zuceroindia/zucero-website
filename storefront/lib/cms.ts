@@ -655,8 +655,8 @@ export const DEFAULT_CMS_CONFIG: CMSConfig = {
   updatedAt: new Date().toISOString(),
 };
 
-const BUCKET_NAME = "site-cms";
-const CONFIG_PATH = "config/live-site-content.json";
+export const CMS_BUCKET = "site-cms";
+export const CMS_CONFIG_PATH = "config/live-site-content.json";
 
 export function mergeWithDefaultCMS(partial?: Partial<CMSConfig> | null): CMSConfig {
   if (!partial) return JSON.parse(JSON.stringify(DEFAULT_CMS_CONFIG));
@@ -828,7 +828,7 @@ export async function getLiveCMSConfig(): Promise<CMSConfig> {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     if (supabaseUrl) {
-      const publicUrl = `${supabaseUrl}/storage/v1/object/public/${BUCKET_NAME}/${CONFIG_PATH}?t=${Date.now()}`;
+      const publicUrl = `${supabaseUrl}/storage/v1/object/public/${CMS_BUCKET}/${CMS_CONFIG_PATH}?t=${Date.now()}`;
       const res = await fetch(publicUrl, { cache: "no-store" });
       if (res.ok) {
         const json = await res.json();
@@ -836,7 +836,7 @@ export async function getLiveCMSConfig(): Promise<CMSConfig> {
       }
     }
     const db = supabaseAdmin();
-    const { data, error } = await db.storage.from(BUCKET_NAME).download(CONFIG_PATH);
+    const { data, error } = await db.storage.from(CMS_BUCKET).download(CMS_CONFIG_PATH);
     if (!error && data) {
       const text = await data.text();
       const parsed = JSON.parse(text);

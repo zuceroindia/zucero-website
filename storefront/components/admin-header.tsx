@@ -9,6 +9,7 @@ export function AdminHeader() {
   const pathname = usePathname();
 
   const isOverview = pathname === "/admin";
+  const isWebsite = pathname === "/admin/website";
   const isWhatsapp = pathname?.startsWith("/admin/whatsapp");
 
   return (
@@ -80,10 +81,9 @@ export function AdminHeader() {
             <span>Dashboard</span>
           </Link>
 
-          <button
-            type="button"
-            aria-disabled="true"
-            title="Website connection unavailable"
+          <Link
+            href="/admin/website"
+            aria-current={isWebsite ? "page" : undefined}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -92,16 +92,15 @@ export function AdminHeader() {
               borderRadius: "6px",
               fontSize: "0.82rem",
               fontWeight: 600,
-              background: "transparent",
-              color: "#e2ded6",
+              background: isWebsite ? "rgba(255, 255, 255, 0.12)" : "transparent",
+              color: isWebsite ? "#d8b456" : "#e2ded6",
               border: "1px solid transparent",
               transition: "all 0.15s ease",
-              cursor: "default",
             }}
           >
             <Globe size={15} />
-            <span>Website connection unavailable</span>
-          </button>
+            <span>Update Live Website</span>
+          </Link>
 
           <Link
             href="/admin/whatsapp"
