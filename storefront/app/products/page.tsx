@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CollectionSection } from "@/components/heritage-sections";
 import { SiteFooter } from "@/components/site-footer";
 import { StoreHeader } from "@/components/store-header";
-import { products } from "@/lib/catalog";
+import { getLiveCMSConfig } from "@/lib/cms";
 import { absoluteUrl, DEFAULT_OG_IMAGE, safeJsonLd } from "@/lib/seo";
 
 const title = "Desi Khand & Khand Mishri Collection";
@@ -28,25 +28,25 @@ export const metadata: Metadata = {
   },
 };
 
-const collectionJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "CollectionPage",
-  "@id": `${absoluteUrl("/products")}#collection`,
-  name: "Zucero Desi Khand & Khand Mishri Collection",
-  url: absoluteUrl("/products"),
-  description,
-  mainEntity: {
-    "@type": "ItemList",
-    itemListElement: products.map((product, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: product.name,
-      url: absoluteUrl(`/products/${product.slug}`),
-    })),
-  },
-};
-
-export default function ProductsPage() {
+export default async function ProductsPage() {
+  const { products } = await getLiveCMSConfig();
+  const collectionJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": `${absoluteUrl("/products")}#collection`,
+    name: "Zucero Desi Khand & Khand Mishri Collection",
+    url: absoluteUrl("/products"),
+    description,
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: products.map((product, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: product.name,
+        url: absoluteUrl(`/products/${product.slug}`),
+      })),
+    },
+  };
   return <main className="store-page collection-page">
     <StoreHeader />
     <div className="heritage"><h1 className="sr-only">Desi Khand and traditional Indian sugar alternatives</h1><CollectionSection /></div>

@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     const body = schema.parse(await request.json());
 
     // Validate live catalog item
-    const cms = await getLiveCMSConfig();
+    const cms = await getLiveCMSConfig({ requireCurrentCatalog: true });
     const match = findCatalogProductAndVariant(body.productVariantId, cms.products);
     if (!match) {
       return NextResponse.json({ error: "Selected product is not available." }, { status: 400 });

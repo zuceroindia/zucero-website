@@ -7,6 +7,7 @@ export type ProductVariant = {
   id: string;
   label: string;
   sku: string;
+  enabled?: boolean;
   netWeightGrams: number;
   weightGrams: number;
   packedWeightGrams: number;
@@ -18,6 +19,7 @@ export type ProductVariant = {
 
 export type Product = {
   slug: string;
+  status?: "active" | "hidden";
   name: string;
   eyebrow: string;
   description: string;
@@ -177,19 +179,20 @@ export const LEGACY_SKU_ALIASES: Record<string, string> = {
 };
 
 export function resolveVariantId(variantId: string): string {
-  return LEGACY_VARIANT_ALIASES[variantId] || variantId;
+  return Object.hasOwn(LEGACY_VARIANT_ALIASES, variantId) ? LEGACY_VARIANT_ALIASES[variantId] : variantId;
 }
 
 export function resolveSku(sku: string): string {
-  return LEGACY_SKU_ALIASES[sku] || sku;
+  return Object.hasOwn(LEGACY_SKU_ALIASES, sku) ? LEGACY_SKU_ALIASES[sku] : sku;
 }
 
 export function findCatalogProductAndVariant(variantId: string, customProducts?: Product[]) {
   const resolvedId = resolveVariantId(variantId);
-  const list = customProducts && customProducts.length > 0 ? customProducts : products;
+  const list = customProducts ?? products;
   for (const product of list) {
+    if (product.status === "hidden") continue;
     const variant = product.variants.find((item) => item.id === resolvedId);
-    if (variant && (variant.pricePaise ?? 0) > 0) {
+    if (variant && variant.enabled !== false && (variant.pricePaise ?? 0) > 0) {
       return { product, variant };
     }
   }

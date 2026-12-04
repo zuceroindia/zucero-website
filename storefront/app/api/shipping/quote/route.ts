@@ -20,11 +20,11 @@ export async function POST(request: Request) {
   try {
     const input = inputSchema.parse(await request.json());
     const pickupPostcode = process.env.SHIPROCKET_PICKUP_POSTCODE || "122003";
-    const cms = await getLiveCMSConfig();
+    const products = input.lines ? (await getLiveCMSConfig({ requireCurrentCatalog: true })).products : [];
 
     const totalWeightGrams = input.lines
       ? input.lines.reduce((sum, line) => {
-          const variant = findCatalogProductAndVariant(line.variantId, cms.products)?.variant ?? null;
+          const variant = findCatalogProductAndVariant(line.variantId, products)?.variant ?? null;
           if (!variant) throw new Error("A product in your bag is no longer available");
           return sum + variant.packedWeightGrams * line.quantity;
         }, 0)

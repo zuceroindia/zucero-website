@@ -1,0 +1,68 @@
+.panel {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid #ddd4c3;
+  border-radius: .65rem;
+  background: #fcfaf4;
+  color: #102218;
+}
+
+.panel h3, .panel h4, .panel p { margin: 0; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.field {
+  min-width: 0;
+  display: grid;
+  gap: .3rem;
+  font-size: .88rem;
+  font-weight: 600;
+}
+
+.field input, .field select, .field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: .5rem .65rem;
+  border: 1px solid #b9ae99;
+  border-radius: .3rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.field textarea { min-height: 5rem; }
+
+.toolbar, .actions {
+  display: flex;
+  align-items: end;
+  gap: .7rem;
+  flex-wrap: wrap;
+}
+.toolbar .field { flex: 1; }
+
+.panel button {
+  border: 1px solid #b9ae99;
+  border-radius: .3rem;
+  background: #fbf5e8;
+  color: #102218;
+  padding: .45rem .75rem;
+  font-size: .85rem;
+}
+.panel button:disabled { opacity: .55; cursor: default; }
+
+.option, .media, .photo {
+  min-width: 0;
+  padding: .75rem;
+  border: 1px solid #ddd4c3;
+  border-radius: .45rem;
+}
+
+.option summary { cursor: pointer; font-weight: 600; }
+.option > :not(summary) { margin-top: .8rem; }
+.media, .photo { display: grid; gap: .65rem; }
+.media img { object-fit: contain; }

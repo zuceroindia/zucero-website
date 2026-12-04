@@ -1,9 +1,12 @@
 import type { MetadataRoute } from "next";
-import { products } from "@/lib/catalog";
+import { getLiveCMSConfig } from "@/lib/cms";
 
 const siteUrl = "https://www.thegoodsugar.in";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { products } = await getLiveCMSConfig();
   const staticRoutes = [
     "",
     "/products",

@@ -243,6 +243,7 @@ export type CMSProductDetail = {
 export type CMSConfig = {
   homepage: CMSHomepage;
   products: Product[];
+  catalogVersion?: 1;
   promotions: CMSPromotions;
   ourStory: CMSOurStory;
   contact: CMSContact;
@@ -694,29 +695,21 @@ export function mergeWithDefaultCMS(partial?: Partial<CMSConfig> | null): CMSCon
         ? partial.homepage.customSections
         : DEFAULT_CMS_CONFIG.homepage.customSections,
     },
-    products:
-      Array.isArray(partial.products) && partial.products.length > 0
-        ? DEFAULT_CMS_CONFIG.products.map((defProd: Product, idx: number) => {
-            const p = partial.products?.find((candidate) => candidate.slug === defProd.slug)
-              ?? partial.products?.[idx];
-            if (!p) return defProd;
-
-            // Catalog values and product photography are versioned with the app.
-            // A saved CMS snapshot can outlive a catalog update, so it must not
-            // restore retired sizes, prices, or images over the current products.
-            return {
-              ...defProd,
-              ...p,
-              image: defProd.image,
-              cartImage: defProd.cartImage,
-              variants: defProd.variants.map((defVar: ProductVariant, vIdx: number) => {
-                const v = p.variants?.find((candidate) => candidate.id === defVar.id)
-                  ?? p.variants?.[vIdx];
-                return v ? { ...v, ...defVar } : defVar;
-              }),
-            };
-          })
-        : JSON.parse(JSON.stringify(DEFAULT_CMS_CONFIG.products)),
+    catalogVersion: partial.catalogVersion === 1 ? 1 : undefined,
+    products: partial.catalogVersion === 1 && Array.isArray(partial.products)
+      ? partial.products
+      : defaultProducts.map((product) => {
+          // Older CMS snapshots predate the current prices, photos, and sizes.
+          const saved = partial.products?.find((candidate) => candidate.slug === product.slug);
+          if (!saved) return product;
+          return {
+            ...product,
+            name: saved.name ?? product.name,
+            eyebrow: saved.eyebrow ?? product.eyebrow,
+            description: saved.description ?? product.description,
+            ingredients: saved.ingredients ?? product.ingredients,
+          };
+        }),
     promotions: {
       ...DEFAULT_CMS_CONFIG.promotions,
       ...(partial.promotions ?? {}),
@@ -824,26 +817,38 @@ export function mergeWithDefaultCMS(partial?: Partial<CMSConfig> | null): CMSCon
   };
 }
 
-export async function getLiveCMSConfig(): Promise<CMSConfig> {
-  try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    if (supabaseUrl) {
+export function publicCMSConfig(config: CMSConfig): CMSConfig {
+  if (config.catalogVersion !== 1) return config;
+  return {
+    ...config,
+    products: config.products
+      .filter((product) => product.status !== "hidden")
+      .map((product) => ({
+        ...product,
+        variants: product.variants.filter((variant) => variant.enabled !== false && (variant.pricePaise ?? 0) > 0),
+      }))
+      .filter((product) => product.variants.length > 0),
+  };
+}
+
+export async function getLiveCMSConfig({ requireCurrentCatalog = false } = {}): Promise<CMSConfig> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (supabaseUrl) {
+    try {
       const publicUrl = `${supabaseUrl}/storage/v1/object/public/${CMS_BUCKET}/${CMS_CONFIG_PATH}?t=${Date.now()}`;
       const res = await fetch(publicUrl, { cache: "no-store" });
-      if (res.ok) {
-        const json = await res.json();
-        return mergeWithDefaultCMS(json);
-      }
+      if (res.ok) return publicCMSConfig(mergeWithDefaultCMS(await res.json()));
+    } catch {
+      // Try authenticated storage if the public endpoint is unavailable.
     }
-    const db = supabaseAdmin();
-    const { data, error } = await db.storage.from(CMS_BUCKET).download(CMS_CONFIG_PATH);
-    if (!error && data) {
-      const text = await data.text();
-      const parsed = JSON.parse(text);
-      return mergeWithDefaultCMS(parsed);
+    try {
+      const db = supabaseAdmin();
+      const { data, error } = await db.storage.from(CMS_BUCKET).download(CMS_CONFIG_PATH);
+      if (!error && data) return publicCMSConfig(mergeWithDefaultCMS(JSON.parse(await data.text())));
+    } catch {
+      // Storefront pages can still render the bundled catalog during a storage outage.
     }
-  } catch {
-    // Fallback to default config
   }
+  if (requireCurrentCatalog) throw new Error("The live catalog is unavailable. Please try again.");
   return mergeWithDefaultCMS(null);
 }

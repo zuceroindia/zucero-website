@@ -22,6 +22,8 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { AdminCatalogEditor } from "@/components/admin-catalog-editor";
+import { validateCatalog } from "@/lib/catalog-editor";
 import { AdminCouponManager } from "@/components/admin-coupon-manager";
 import { AdminTypographyManager } from "@/components/admin-typography-manager";
 import { AdminLayoutSizingManager } from "@/components/admin-layout-sizing-manager";
@@ -177,6 +179,11 @@ export function AdminCMSEditor() {
 
   const handleSave = async () => {
     if (!config || saving || uploading) return;
+    const catalog = validateCatalog(config.products);
+    if ("error" in catalog) {
+      showToast("error", catalog.error);
+      return;
+    }
     setSaving(true);
     try {
       const message =
@@ -293,18 +300,6 @@ export function AdminCMSEditor() {
     if (activeTab === "promotions") return "https://www.thegoodsugar.in/products";
     if (activeTab === "branding") return "https://www.thegoodsugar.in";
     return "https://www.thegoodsugar.in";
-  };
-
-  // Safe product references
-  const currentProduct = config.products[selectedProductIdx] || config.products[0];
-
-  const updateProductField = (field: string, value: unknown) => {
-    const nextProducts = [...config.products];
-    nextProducts[selectedProductIdx] = {
-      ...currentProduct,
-      [field]: value,
-    };
-    setConfig({ ...config, products: nextProducts });
   };
 
   // Helper styles
@@ -1338,7 +1333,7 @@ export function AdminCMSEditor() {
 
                   </div>
                   <p style={{ margin: "0 0 1rem", fontSize: "0.78rem", color: "#665e52" }}>
-                    Edit how this product appears inside The Collection. The catalog defines product photos, sizes, and prices.
+                    Edit how this product appears inside The Collection. Manage product photos, sizes, and prices in Products.
                   </p>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: "0.8rem" }}>
                     <div>
@@ -2112,73 +2107,14 @@ export function AdminCMSEditor() {
       {/* ========================================================================= */}
       {activeTab === "products" && (
         <div style={{ display: "grid", gap: "1.25rem" }}>
-          {/* Product Switcher Bar */}
-          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
-            <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#8a6616" }}>Select Product:</span>
-
-            {config.products.map((p, idx) => (
-              <button
-                key={p.slug}
-                type="button"
-                onClick={() => {
-                  setSelectedProductIdx(idx);
-                }}
-                style={{
-                  padding: "0.45rem 1rem",
-                  borderRadius: "6px",
-                  fontSize: "0.85rem",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  border: selectedProductIdx === idx ? "2px solid #102218" : "1px solid #d4cbb8",
-                  background: selectedProductIdx === idx ? "#102218" : "#fff",
-                  color: selectedProductIdx === idx ? "#fff" : "#102218",
-                }}
-              >
-                {p.name} ({p.variants.length} sizes)
-              </button>
-            ))}
-          </div>
-
-          {/* Product Content Card */}
-          <div style={cardStyle}>
-            <h3 style={{ margin: "0 0 1rem", fontSize: "1.05rem", color: "#102218" }}>
-              General Information — {currentProduct.name}
-            </h3>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1rem" }}>
-              <div>
-                <label style={labelStyle}>Product Display Name</label>
-                <input
-                  style={inputStyle}
-                  value={currentProduct.name}
-                  onChange={(e) => updateProductField("name", e.target.value)}
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Eyebrow</label>
-                <input
-                  style={inputStyle}
-                  value={currentProduct.eyebrow}
-                  onChange={(e) => updateProductField("eyebrow", e.target.value)}
-                />
-              </div>
-              <div style={{ gridColumn: "1 / -1" }}>
-                <label style={labelStyle}>Short Description</label>
-                <textarea
-                  style={textareaStyle}
-                  value={currentProduct.description}
-                  onChange={(e) => updateProductField("description", e.target.value)}
-                />
-              </div>
-              <div style={{ gridColumn: "1 / -1" }}>
-                <label style={labelStyle}>Ingredients</label>
-                <input
-                  style={inputStyle}
-                  value={currentProduct.ingredients}
-                  onChange={(e) => updateProductField("ingredients", e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
+          <AdminCatalogEditor
+            products={config.products}
+            savedProducts={originalConfig?.products ?? []}
+            selectedIndex={selectedProductIdx}
+            onSelect={setSelectedProductIdx}
+            onChange={(products) => setConfig({ ...config, products })}
+            uploadImage={handleImageUpload}
+          />
 
           {/* Product Recommendation ("You may also like") */}
           <div style={cardStyle}>

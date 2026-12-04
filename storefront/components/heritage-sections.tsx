@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { ProductVariant } from "@/lib/catalog";
+import { formatPrice } from "@/lib/catalog";
 import { useCMS } from "@/components/cms-provider";
 import { SectionDivider } from "@/components/section-divider";
 import { CMSSectionFrame, cmsSectionStyle } from "@/components/cms-section-frame";
@@ -55,10 +55,10 @@ export function CollectionSection() {
         </header>
       </CMSSectionFrame>
       <div className="heritage-product-grid">
-        {products.map((product, index) => <article className="heritage-product" key={product.slug}>
+        {products.map((product) => <article className="heritage-product" key={product.slug}>
           <div className="heritage-picture heritage-product-picture">
             <Image
-              src={product.image || (index === 0 ? "/images/carousel-khand-matka-v2.png" : "/images/collection-mishri-v2.png")}
+              src={product.image}
               alt={product.name}
               fill
               sizes="(max-width: 760px) 88vw, 42vw"
@@ -71,10 +71,10 @@ export function CollectionSection() {
             <p className="eyebrow">{product.eyebrow}</p>
             <span className="heritage-rule" />
             <div className="heritage-product-story">
-              <p>{config.homepage.collectionProductStories?.[product.slug] || (index ? "A centuries-old tradition of crystallised sweetness." : "Before refined sugar, there was Khand — a centuries-old Indian tradition of sweetness.")}</p>
+              <p>{config.homepage.collectionProductStories?.[product.slug]}</p>
               <p>{product.description}</p>
             </div>
-            <p className="heritage-sizes">{product.variants.map((v: ProductVariant) => `${v.label} · ₹${(v.pricePaise ?? 0) / 100}`).join(" / ")}</p>
+            <p className="heritage-sizes">{product.variants.map((variant) => `${variant.label} · ${formatPrice(variant.pricePaise)}`).join(" / ")}</p>
             <p className="heritage-intro-price">{config.promotions.introductoryPriceText}</p>
             <Link href={`/products/${product.slug}`} className="text-link">Buy now →</Link>
           </div>

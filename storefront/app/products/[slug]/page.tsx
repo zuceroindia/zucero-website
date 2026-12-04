@@ -5,11 +5,8 @@ import { ProductDetailView } from "@/components/product-detail-view";
 import { notFound } from "next/navigation";
 import { StoreHeader } from "@/components/store-header";
 import { SiteFooter } from "@/components/site-footer";
-import { products } from "@/lib/catalog";
 import { getLiveCMSConfig } from "@/lib/cms";
 import { absoluteUrl, DEFAULT_OG_IMAGE, safeJsonLd } from "@/lib/seo";
-
-export function generateStaticParams() { return products.map(({ slug }) => ({ slug })); }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -20,16 +17,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const isKhand = slug === "desi-khand";
   const isMishri = slug === "dhage-wali-mishri";
   const title = isKhand
-    ? "Single Origin Desi Khand | Traditional Unrefined Cane Sugar"
+    ? `${product.name} | Traditional Unrefined Cane Sugar`
     : isMishri
-      ? "Original Khand Dhaga Mishri | Dhage Wali Mishri"
+      ? `${product.name} | Dhage Wali Mishri`
       : product.name;
-  const description = isKhand
-    ? "Explore Zucero Single Origin Desi Khand, traditionally crafted from sugarcane. See ingredients, approved 330 g & 680 g sizes, uses, pricing and shipping information."
-    : isMishri
-      ? "Explore Zucero Original Khand Dhaga Mishri, slowly crystallised using the traditional thread technique. See ingredients, approved 280 g & 580 g sizes, pricing and product information."
-      : product.description;
-  const image = DEFAULT_OG_IMAGE;
+  const description = product.description || product.eyebrow;
+  const image = product.image ? new URL(product.image, absoluteUrl()).href : DEFAULT_OG_IMAGE;
   const url = absoluteUrl(`/products/${product.slug}`);
 
   return {
@@ -87,7 +80,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     "@id": `${productUrl}#product`,
     name: product.name,
     description: product.description,
-    image: [absoluteUrl(product.image)],
+    image: [new URL(product.image, absoluteUrl()).href],
     sku: product.variants[0]?.sku,
     brand: { "@type": "Brand", name: "Zucero" },
     category: "Food & Beverage > Sugar & Sweeteners",

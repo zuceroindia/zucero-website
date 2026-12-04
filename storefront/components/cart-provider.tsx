@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { findCatalogProductAndVariant } from "@/lib/catalog";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { findCatalogProductAndVariant, resolveVariantId } from "@/lib/catalog";
 import { useCMS } from "@/components/cms-provider";
 
 export type CartLine = {
@@ -31,56 +31,52 @@ const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const { config } = useCMS();
-  const [lines, setLines] = useState<CartLine[]>([]);
+  const [storedLines, setLines] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
-  const hydratedRef = useRef(false);
 
   useEffect(() => {
-    if (hydratedRef.current) return;
-    hydratedRef.current = true;
     queueMicrotask(() => {
       try {
-        const saved = localStorage.getItem("zucero-cart-prelaunch-v2");
-        if (saved) {
-          const storedLines = JSON.parse(saved) as CartLine[];
-          const migratedLines: CartLine[] = [];
-          for (const rawLine of storedLines) {
-            const match = findCatalogProductAndVariant(rawLine.variantId, config.products);
-            if (!match) continue; // remove discontinued items that have no match
-
-            const { product, variant } = match;
-            const existingIndex = migratedLines.findIndex((l) => l.variantId === variant.id);
-            if (existingIndex >= 0) {
-              migratedLines[existingIndex].quantity = Math.min(
-                10,
-                migratedLines[existingIndex].quantity + rawLine.quantity
-              );
-            } else {
-              migratedLines.push({
-                variantId: variant.id,
-                productSlug: product.slug,
-                productName: product.name,
-                variantLabel: variant.label,
-                sku: variant.sku,
-                image: product.cartImage ?? product.image,
-                pricePaise: variant.pricePaise!,
-                priceRupees: variant.priceRupees ?? variant.pricePaise! / 100,
-                quantity: Math.min(10, Math.max(1, rawLine.quantity)),
-              });
-            }
+        const saved = JSON.parse(localStorage.getItem("zucero-cart-prelaunch-v2") ?? "[]") as CartLine[];
+        if (Array.isArray(saved)) {
+          const entries = new Map<string, CartLine>();
+          for (const line of saved) {
+            if (typeof line?.variantId !== "string" || !Number.isInteger(line.quantity) || line.quantity < 1) continue;
+            const variantId = resolveVariantId(line.variantId);
+            const quantity = Math.min(10, (entries.get(variantId)?.quantity ?? 0) + line.quantity);
+            entries.set(variantId, { ...line, variantId, quantity });
           }
-          setLines(migratedLines);
+          setLines([...entries.values()]);
         }
       } catch {
         localStorage.removeItem("zucero-cart-prelaunch-v2");
       }
       setReady(true);
     });
-  }, [config.products]);
+  }, []);
+
+  const lines = useMemo(() => storedLines.flatMap((entry) => {
+    const match = findCatalogProductAndVariant(entry.variantId, config.products);
+    if (!match) return [];
+    const { product, variant } = match;
+    const pricePaise = variant.pricePaise;
+    if (pricePaise === null) return [];
+    return [{
+      variantId: variant.id,
+      productSlug: product.slug,
+      productName: product.name,
+      variantLabel: variant.label,
+      sku: variant.sku,
+      image: product.cartImage ?? product.image,
+      pricePaise,
+      priceRupees: variant.priceRupees ?? pricePaise / 100,
+      quantity: entry.quantity,
+    }];
+  }), [config.products, storedLines]);
 
   useEffect(() => {
-    if (ready) localStorage.setItem("zucero-cart-prelaunch-v2", JSON.stringify(lines));
-  }, [lines, ready]);
+    if (ready) localStorage.setItem("zucero-cart-prelaunch-v2", JSON.stringify(storedLines));
+  }, [storedLines, ready]);
 
   const value = useMemo<CartContextValue>(() => {
     const subtotalPaise = lines.reduce((total, line) => total + line.pricePaise * line.quantity, 0);

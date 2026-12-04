@@ -1,4 +1,5 @@
 import { products, resolveSku } from "@/lib/catalog";
+import type { OrderCatalogItems } from "@/lib/order-catalog";
 import { createShiprocketOrder } from "@/lib/shiprocket";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
@@ -79,6 +80,7 @@ export async function fulfilPaidOrder(orderId: string) {
     state: string;
     postalCode: string;
     country: string;
+    catalog_items?: OrderCatalogItems;
   };
   const { firstName, lastName } = splitName(address.fullName);
   const pickupLocation = process.env.SHIPROCKET_PICKUP_LOCATION;
@@ -87,7 +89,7 @@ export async function fulfilPaidOrder(orderId: string) {
   const fulfilmentItems = items as FulfilmentItem[];
   const packageWeightGrams = fulfilmentItems.reduce((total: number, item) => {
     const match = catalogVariantBySku(item.sku);
-    return total + (match?.variant.packedWeightGrams ?? match?.variant.weightGrams ?? 0) * item.quantity;
+    return total + (address.catalog_items?.[item.sku]?.packedWeightGrams ?? match?.variant.packedWeightGrams ?? match?.variant.weightGrams ?? 0) * item.quantity;
   }, 0);
 
   const payload = {
@@ -114,7 +116,7 @@ export async function fulfilPaidOrder(orderId: string) {
         selling_price: item.unit_price_paise / 100,
         discount: 0,
         tax: 5,
-        hsn: match?.variant.hsn ?? "1701",
+        hsn: address.catalog_items?.[item.sku]?.hsn ?? match?.variant.hsn ?? "1701",
       };
     }),
     payment_method: "Prepaid",

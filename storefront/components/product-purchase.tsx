@@ -58,7 +58,7 @@ export function ProductPurchase({
       : [
           { title: "Clear ingredients", Icon: Leaf },
           { title: "Pack details visible", Icon: Check },
-          { title: "Multiple sizes supported", Icon: Sparkles },
+          { title: "Pack sizes shown", Icon: Sparkles },
         ];
 
   function cartLine() {
@@ -99,10 +99,10 @@ export function ProductPurchase({
       const response = await fetch("/api/shipping/quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ postalCode, weightGrams: variant.packedWeightGrams * quantity }),
+        body: JSON.stringify({ postalCode, lines: [{ variantId: variant.id, quantity }] }),
       });
       const data = await response.json();
-      if (!response.ok || !data.shippingPaise) {
+      if (!response.ok || typeof data.shippingPaise !== "number") {
         throw new Error(data.error || "unavailable");
       }
       const windowStr = data.deliveryWindowText ? ` (${data.deliveryWindowText})` : "";

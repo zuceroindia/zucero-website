@@ -1,3 +1,4 @@
+import { validateCatalog } from "@/lib/catalog-editor";
 import { NextResponse } from "next/server";
 import {
   CMSConflict,
@@ -42,9 +43,14 @@ async function update(request: Request, rollback: boolean) {
     if (rollback && !snapshot) {
       return NextResponse.json({ error: "That website version was not found." }, { status: 404 });
     }
-    const config = snapshot ? snapshot.configSnapshot : body.config;
+    let config = snapshot ? snapshot.configSnapshot : body.config;
     if (!snapshot && !isEditableCMSConfig(config)) {
       return NextResponse.json({ error: "The website content payload is invalid." }, { status: 400 });
+    }
+    if (!snapshot) {
+      const catalog = validateCatalog(config.products);
+      if ("error" in catalog) return NextResponse.json({ error: catalog.error }, { status: 400 });
+      config = { ...config, catalogVersion: 1, products: catalog.products };
     }
     const message = snapshot
       ? "restoring " + snapshot.timestamp

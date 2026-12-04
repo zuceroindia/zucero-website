@@ -35,10 +35,6 @@ const schema = z.object({
   useWallet: z.boolean().optional().default(false),
 });
 
-function catalogLine(variantId: string) {
-  return findCatalogProductAndVariant(variantId);
-}
-
 function orderNumber() {
   return `ZUC-${Date.now().toString().slice(-9)}-${randomUUID().slice(0, 4).toUpperCase()}`;
 }
@@ -51,7 +47,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Please select a valid Indian state or union territory." }, { status: 400 });
     }
 
-    const cms = await getLiveCMSConfig();
+    const cms = await getLiveCMSConfig({ requireCurrentCatalog: true });
     const resolved = input.lines.map((line) => {
       const match = findCatalogProductAndVariant(line.variantId, cms.products);
       if (!match) throw new Error("A product in your bag is no longer available. Please update your bag.");
@@ -132,6 +128,10 @@ export async function POST(request: Request) {
       ...input.customer,
       estimated_delivery_window: shippingQuote.deliveryWindowText,
       invoice_number: invoiceNum,
+      catalog_items: Object.fromEntries(resolved.map(({ variant }) => [variant.sku, {
+        hsn: variant.hsn,
+        packedWeightGrams: variant.packedWeightGrams,
+      }])),
       ...(validatedCouponCode ? { discount_coupon_code: validatedCouponCode } : {}),
     };
 

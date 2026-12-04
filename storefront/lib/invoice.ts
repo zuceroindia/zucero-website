@@ -1,3 +1,4 @@
+import type { OrderCatalogItems } from "@/lib/order-catalog";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export type InvoiceOrder = {
@@ -16,6 +17,7 @@ export type InvoiceOrder = {
     state?: string;
     postalCode?: string;
     country?: string;
+    catalog_items?: OrderCatalogItems;
   };
   billing_address?: {
     fullName?: string;
@@ -263,7 +265,7 @@ export function generateInvoicePdfBuffer(order: InvoiceOrder, items: InvoiceItem
     const lineTotalRupees = (lineGrossPaise / 100).toFixed(2);
     const lineTaxRupees = (lineTaxPaise / 100).toFixed(2);
     const taxableRupees = (taxablePaise / 100).toFixed(2);
-    const hsn = item.sku.includes("KHA") ? "1701" : "1702";
+    const hsn = order.shipping_address?.catalog_items?.[item.sku]?.hsn ?? (item.sku.includes("KHA") ? "1701" : "1702");
 
     text(40, curY, String(index + 1), "F1", 8.5);
     text(60, curY, `${item.product_name} (${item.variant_label})`, "F2", 8.5);

@@ -1,11 +1,15 @@
 import "server-only";
 
-import { DEFAULT_CMS_CONFIG, mergeWithDefaultCMS, CMS_BUCKET, CMS_CONFIG_PATH, type CMSConfig } from "@/lib/cms";
+import { DEFAULT_CMS_CONFIG, mergeWithDefaultCMS, publicCMSConfig, CMS_BUCKET, CMS_CONFIG_PATH, type CMSConfig } from "@/lib/cms";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 const HISTORY_BUCKET = "site-admin";
 const HISTORY_PATH = "website-content-history.json";
 const LEGACY_HISTORY_PATH = "config/commits.json";
+function catalogPath(revision: string) {
+  return `catalog-revisions/${encodeURIComponent(revision)}.json`;
+}
+
 const EMPTY_REVISION = "1970-01-01T00:00:00.000Z";
 
 export type CMSCommit = {
@@ -32,6 +36,11 @@ export async function getEditableCMSConfig() {
   if (saved !== null && (typeof saved !== "object" || Array.isArray(saved))) {
     throw new Error("The saved website configuration is invalid.");
   }
+  if (saved?.catalogVersion === 1 && typeof saved.updatedAt === "string") {
+    const catalog = await download(HISTORY_BUCKET, catalogPath(saved.updatedAt));
+    if (!Array.isArray(catalog)) throw new Error("The editable product catalog is missing.");
+    saved.products = catalog;
+  }
   const config = mergeWithDefaultCMS(saved);
   config.updatedAt = typeof saved?.updatedAt === "string" ? saved.updatedAt : EMPTY_REVISION;
   return config;
@@ -51,8 +60,11 @@ export function historyMetadata(history: Snapshot[]): CMSCommit[] {
 
 async function ensureBucket(bucket: string, isPublic: boolean) {
   const storage = supabaseAdmin().storage;
-  const { error } = await storage.getBucket(bucket);
-  if (!error) return;
+  const { data, error } = await storage.getBucket(bucket);
+  if (!error) {
+    if (!isPublic && data?.public === true) throw new Error("Website history storage must be private.");
+    return;
+  }
   if (!isMissing(error)) throw error;
   const { error: createError } = await storage.createBucket(bucket, { public: isPublic });
   if (createError && !/already exists/i.test(createError.message)) throw createError;
@@ -96,7 +108,10 @@ export async function publishCMS(
 
   // Archive the previous version before replacing the live object.
   await upload(HISTORY_BUCKET, HISTORY_PATH, nextHistory);
-  await upload(CMS_BUCKET, CMS_CONFIG_PATH, config);
+  if (config.catalogVersion === 1) {
+    await upload(HISTORY_BUCKET, catalogPath(config.updatedAt), config.products);
+  }
+  await upload(CMS_BUCKET, CMS_CONFIG_PATH, publicCMSConfig(config));
   return { config, commits: historyMetadata(nextHistory) };
 }
 
