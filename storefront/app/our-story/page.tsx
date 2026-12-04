@@ -1,12 +1,11 @@
+import { storefrontMetadata } from "@/lib/cms-metadata";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ContentPage } from "@/components/content-page";
 import { absoluteUrl, DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 const title = "Our Story | Why Zucero Chose Traditional Indian Sweetness";
 const description = "Discover why Zucero was created to bring greater transparency, provenance and traditional craft to Desi Khand, Mishri and everyday sugar choices.";
 
-export const metadata: Metadata = {
+const defaultMetadata: Metadata = {
   title,
   description,
   keywords: ["Zucero story", "Desi Khand brand", "traditional Indian sweetness", "sugar alternatives", "health and wellness", "Khand", "Mishri"],
@@ -27,6 +26,10 @@ export const metadata: Metadata = {
 };
 
 import { DynamicOurStory } from "@/components/dynamic-our-story";
+
+export function generateMetadata() {
+  return storefrontMetadata("/our-story", defaultMetadata);
+}
 
 export default function OurStoryPage() {
   return <DynamicOurStory />;

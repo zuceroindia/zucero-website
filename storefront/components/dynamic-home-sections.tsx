@@ -7,35 +7,19 @@ import { useCMS } from "@/components/cms-provider";
 import { Header } from "@/components/header";
 import { SectionDivider } from "@/components/section-divider";
 import { LaunchListForm } from "@/components/launch-list-form";
-import { CMSSectionFrame, cmsSectionStyle, cmsTextAlign } from "@/components/cms-section-frame";
+import { CMSSectionFrame, centeredLayout, cmsSectionStyle, cmsTextAlign } from "@/components/cms-section-frame";
 
 const highlightIcons = [Leaf, FlaskConical, Sparkles, PackageCheck];
 
-export function DynamicHeroSection() {
+export function DynamicHeroSection({ withHeader = true }: { withHeader?: boolean }) {
   const { config } = useCMS();
   const hp = config.homepage;
   const layout = config.sectionLayouts?.["homepage.hero"];
   const highlightsLayout = config.sectionLayouts?.["homepage.highlights"];
-  const textAlign = "left";
-  const contentJustify = "flex-start";
-
-  const highlights = hp.highlights && hp.highlights.length > 0
-    ? hp.highlights
-    : [
-        { title: "PURE BY NATURE", description: "Nothing Artificial" },
-        { title: "NATURAL GOODNESS", description: "Retains the goodness of its natural source" },
-        { title: "MINDFUL SWEETNESS", description: "A natural alternative to refined sugar" },
-        { title: "DELICATE SWEETNESS", description: "Light, subtle and naturally sweet" },
-      ];
-
-  const quickLinks = hp.heroQuickLinks && hp.heroQuickLinks.length > 0
-    ? hp.heroQuickLinks
-    : [
-        { label: "Pure by nature", href: "/products/desi-khand#product-information" },
-        { label: "Natural goodness", href: "#nature" },
-        { label: "Mindful sweetness", href: "#problem" },
-        { label: "Delicate sweetness", href: "/products/dhage-wali-mishri" },
-      ];
+  const textAlign = layout?.textAlign ?? "left";
+  const contentJustify = textAlign === "center" ? "center" : textAlign === "right" ? "flex-end" : "flex-start";
+  const highlights = hp.highlights;
+  const quickLinks = hp.heroQuickLinks;
 
   return (
     <section className="hero" style={cmsSectionStyle(layout)}>
@@ -59,7 +43,7 @@ export function DynamicHeroSection() {
         </div>
       )}
       <div className="hero-shade" />
-      <Header />
+      {withHeader && <Header />}
       <div className="hero-copy" style={{ textAlign }}>
         <p className="eyebrow gold">{hp.heroEyebrow || "Rooted in Indian sugar-making"}</p>
         <h1>
@@ -85,7 +69,7 @@ export function DynamicHeroSection() {
           ))}
         </div>
       </div>
-      <div className="hero-proofs" style={{ ...cmsSectionStyle(highlightsLayout), textAlign: cmsTextAlign(highlightsLayout) }} aria-label="Product highlights">
+      {highlights.length > 0 && <div className="hero-proofs" style={{ ...cmsSectionStyle(highlightsLayout), textAlign: cmsTextAlign(highlightsLayout) }} aria-label="Product highlights">
         <div className="hero-proofs-track">
           {[...highlights, ...highlights].map((item, index) => {
             const Icon = highlightIcons[index % highlightIcons.length] || Leaf;
@@ -100,10 +84,10 @@ export function DynamicHeroSection() {
             );
           })}
         </div>
-      </div>
-      <Link href="#carousel" className="scroll-cue" aria-label="Scroll to explore">
-        <ArrowDown />
-      </Link>
+      </div>}
+      {config.homepageSections?.some(({ id, enabled }) => id === "storyCarousel" && enabled) && config.homepage.storyCarousel.length > 0 && (
+        <Link href="#carousel" className="scroll-cue" aria-label="Scroll to explore"><ArrowDown /></Link>
+      )}
     </section>
   );
 }
@@ -116,7 +100,7 @@ export function DynamicProblemSection() {
   return (
     <section id="problem" className="problem">
       <SectionDivider title={hp.sugarProblemEyebrow || "The Sugar Problem"} />
-      <CMSSectionFrame layout={{ ...layout, textAlign: "center" }}>
+      <CMSSectionFrame layout={centeredLayout(layout)}>
         <div className="section-copy">
           <header className="problem-heading">
             <h2>{hp.sugarProblemHeading || "Sweetness lost its story."}</h2>
@@ -153,7 +137,7 @@ export function DynamicNatureSection() {
           sizes="100vw"
         />
       </div>
-      <div className="nature-copy" style={{ textAlign: "center" }}>
+      <div className="nature-copy" style={{ textAlign: centeredLayout(layout).textAlign }}>
         <p className="overlay-section-title">{hp.natureSolutionOverlayTitle || "Nature’s Solution"}</p>
         <Sun />
         <h2>{hp.natureSolutionHeading || "Begin with sugarcane. Interfere less."}</h2>
@@ -175,7 +159,7 @@ export function DynamicWhyZuceroSection() {
   return (
     <section className="why-zucero section-shell">
       <SectionDivider title={hp.whyZuceroEyebrow || "Why Zucero Exists"} />
-      <CMSSectionFrame layout={{ ...layout, textAlign: "center" }}>
+      <CMSSectionFrame layout={centeredLayout(layout)}>
         <h2>{hp.whyZuceroHeading || "We question what goes into everything else. Why not sugar?"}</h2>
         {hp.whyZuceroParagraphs?.map((paragraph, idx) => (
           <p key={idx} style={{ whiteSpace: "pre-line" }}>
@@ -185,7 +169,7 @@ export function DynamicWhyZuceroSection() {
         <div className="why-highlight">
           <strong>{hp.whyZuceroBannerTitle || "Experience the goodness of the first batch"}</strong>
           <span>{hp.whyZuceroBannerSubtitle || "Exclusive referral access · Deliveries begin"}</span>
-          <Link className="button button-gold" href={hp.heroButtonLink || "#collection-title"}>
+          <Link className="button button-gold" href={hp.whyZuceroButtonLink || hp.heroButtonLink || "#collection-title"}>
             {hp.whyZuceroButtonText || "Explore the collection"} <ArrowRight size={16} />
           </Link>
         </div>
@@ -202,7 +186,7 @@ export function DynamicLaunchListSection() {
   return (
     <section id="contact" className="contact-section">
       <SectionDivider title={hp.launchListEyebrow || "The Launch List"} light />
-      <CMSSectionFrame layout={{ ...layout, textAlign: "center" }}>
+      <CMSSectionFrame layout={centeredLayout(layout)}>
         <div>
           <h2>{hp.launchListHeading || "Be first to taste the good sugar."}</h2>
           <p>{hp.launchListSubtitle || "Get launch availability, founder notes, and early product access. No noisy inbox."}</p>
@@ -237,7 +221,7 @@ export function DynamicCustomSections() {
         const splitImage = section.imagePosition === "left" || section.imagePosition === "right";
 
         const copy = (
-          <div style={{ padding: "clamp(3.5rem,7vw,7rem)", display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center" }}>
+          <div style={{ padding: "clamp(3.5rem,7vw,7rem)", display: "flex", flexDirection: "column", justifyContent: "center", textAlign: sectionLayout?.customAlignment ? sectionLayout.textAlign : section.textAlign }}>
             {section.eyebrow && (
               <p className="eyebrow" style={{ color: dark ? "#d8b456" : undefined }}>
                 {section.eyebrow}

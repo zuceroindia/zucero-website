@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { defaultFooterGroups } from "@/lib/site-content";
 import { useCMS } from "@/components/cms-provider";
 
 export function SiteFooter() {
@@ -14,34 +15,24 @@ export function SiteFooter() {
     ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent("Hello Zucero! I’d like to know more about The Good Sugar.")}`
     : "https://wa.me/918796349977";
 
-  return <footer>
+  return <footer role="contentinfo">
     <div className="footer-brand">
       <Image className="footer-logo" src={config.branding?.footerLogo || config.branding?.headerLogo || "/images/zucero-highres-logo.png"} alt="Zucero — The Good Sugar" width={180} height={120} />
       <p>{footer.tagline || "Thoughtfully made Indian sweetness, explained honestly."}</p>
     </div>
-    <div>
-      <h3>Explore</h3>
-      <Link href="/products">Products</Link>
-      <Link href="/#process">Our process</Link>
-      <Link href="/our-story">Our story</Link>
-      <Link href="/journal">Journal</Link>
-      <Link href="/guides/desi-khand">Desi Khand guide</Link>
-      <Link href="/guides/sugar-alternatives">Sugar alternatives guide</Link>
-    </div>
-    <div>
-      <h3>Help</h3>
-      <Link href="/account/orders">Track order</Link>
-      <Link href="/shipping">Shipping</Link>
-      <Link href="/returns">Returns</Link>
-      <Link href="/contact">Contact</Link>
-      <a href={waUrl}>WhatsApp: {contact.whatsappPhone || "+91 87963 49977"}</a>
-    </div>
-    <div>
-      <h3>Legal</h3>
-      <Link href="/privacy">Privacy</Link>
-      <Link href="/terms">Terms</Link>
-      <Link href="/refunds">Refund policy</Link>
-    </div>
+    {(config.footerGroups ?? defaultFooterGroups).map((group) => (
+      <div key={group.id}>
+        <h3>{group.title}</h3>
+        {group.links.map(({ href, label }, index) => <Link key={`${href}-${index}`} href={href}>{label}</Link>)}
+        {group.id === "help" && <a href={waUrl}>WhatsApp: {contact.whatsappPhone || "+91 87963 49977"}</a>}
+      </div>
+    ))}
+    {config.editorialPages?.some((page) => page.visible && page.showInFooter) && <div>
+      <h3>More</h3>
+      {config.editorialPages.filter((page) => page.visible && page.showInFooter).map((page) => (
+        <Link key={page.id} href={`/pages/${page.slug}`}>{page.title}</Link>
+      ))}
+    </div>}
     <div className="footer-socials" role="group" aria-label="Follow Zucero">
       {contact.youtubeUrl && (
         <a href={contact.youtubeUrl} target="_blank" rel="noreferrer" aria-label="Zucero on YouTube">

@@ -9,8 +9,6 @@ import { usePathname } from "next/navigation";
 import { useCart } from "@/components/cart-provider";
 import { useCMS } from "@/components/cms-provider";
 
-const defaultLinks = [["Our story", "/our-story"], ["Products", "/products"], ["How it’s made", "/#process"], ["Contact", "/contact"]];
-
 export function Header() {
   const [open, setOpen] = useState(false);
   const [showPriorityNotice, setShowPriorityNotice] = useState(true);
@@ -94,9 +92,11 @@ export function Header() {
   }
   const { count } = useCart();
   const { config } = useCMS();
-  const navLinks = (config.header?.navLinks && config.header.navLinks.length > 0)
-    ? config.header.navLinks
-    : defaultLinks.map(([label, href]) => ({ label, href }));
+  const navLinks = [
+    ...config.header.navLinks,
+    ...(config.editorialPages ?? []).filter((page) => page.visible && page.showInHeader)
+      .map((page) => ({ label: page.title, href: `/pages/${page.slug}` })),
+  ];
 
   return (
     <>
@@ -124,7 +124,7 @@ export function Header() {
         <Image src={config.branding?.headerLogo || "/images/zucero-highres-logo.png"} alt="Zucero — The Good Sugar" width={180} height={120} priority />
       </Link>
       <nav id="primary-navigation" className={open ? "nav open" : "nav"} aria-label="Primary navigation">
-        {navLinks.map(({ label, href }) => <Link key={href} href={href} onClick={(event) => { setOpen(false); followSection(event, href); }}>{label}</Link>)}
+        {navLinks.map(({ label, href }, index) => <Link key={`${href}-${index}`} href={href} onClick={(event) => { setOpen(false); followSection(event, href); }}>{label}</Link>)}
       </nav>
       <div className="header-actions">
         <Link href="/account" className="icon-button" aria-label="Account" onClick={() => setOpen(false)}><UserRound size={20} /></Link>
@@ -133,13 +133,13 @@ export function Header() {
       </div>
     </header>
       {showPriorityNotice && !collectionInView && !pathname?.startsWith("/admin") && config.promotions?.popupEnabled !== false && (
-        <aside className="priority-popup" aria-label="Exclusive referral offer">
+        <aside className="priority-popup" aria-label={config.promotions.popupEyebrow || "Exclusive referral offer"}>
           <button type="button" aria-label="Dismiss referral offer" onClick={() => setShowPriorityNotice(false)}><X size={16} /></button>
-          <Link href="/products#collection-title">
+          <Link href={config.promotions.popupLink || "/products#collection-title"}>
             <Gem aria-hidden="true" />
             <span>
               <strong>{config.promotions.popupHeading || "Exclusive Referral Offer"}</strong>
-              <small>{config.promotions.referralOfferText || config.promotions.popupDescription || "Get an additional discount of 10% on referral"}</small>
+              <small>{config.promotions.customPopupCopy ? config.promotions.popupDescription : config.promotions.referralOfferText}</small>
             </span>
             <ArrowRight aria-hidden="true" />
           </Link>

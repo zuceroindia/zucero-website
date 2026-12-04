@@ -11,7 +11,7 @@ export function StoryCarousel() {
   const { config } = useCMS();
   const stories = config.homepage.storyCarousel;
   const layout = config.sectionLayouts?.["homepage.storyCarousel"];
-  const textAlign = "left";
+  const textAlign = layout?.textAlign ?? "left";
   const viewportRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -36,6 +36,8 @@ export function StoryCarousel() {
     }), 7500);
     return () => window.clearInterval(timer);
   }, [paused, stories.length]);
+
+  if (!stories.length) return null;
 
   return (
     <section id="carousel" className="story-carousel" style={cmsSectionStyle(layout)} aria-label="Zucero stories" onFocus={() => setPaused(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}>

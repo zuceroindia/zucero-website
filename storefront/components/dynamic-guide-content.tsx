@@ -1,37 +1,27 @@
 "use client";
 
-import type { ReactNode } from "react";
+import Link from "next/link";
 import { useCMS } from "@/components/cms-provider";
 import { ContentPage } from "@/components/content-page";
+import { EditorialParagraphs } from "@/components/editorial-paragraphs";
+import type { CMSGuides } from "@/lib/cms";
 
-export function DynamicGuideContent({
-  guideKey,
-  defaultContent,
-}: {
-  guideKey: "desiKhand" | "sugarAlternatives";
-  defaultContent?: ReactNode;
-}) {
+export function DynamicGuideContent({ guideKey }: { guideKey: keyof CMSGuides }) {
   const { config } = useCMS();
-  const guide = config.guides?.[guideKey];
+  const guide = config.guides[guideKey];
 
-  if (!guide) {
-    return <>{defaultContent}</>;
-  }
-
-  return (
-    <ContentPage eyebrow={guide.eyebrow} title={guide.title} intro={guide.intro} layout={config.sectionLayouts?.[`guide.${guideKey}`]}>
-      {defaultContent}
-      {guide.faqs && guide.faqs.length > 0 && (
-        <section style={{ marginTop: "2rem" }}>
-          <h2>Frequently asked questions (from CMS)</h2>
-          {guide.faqs.map((item, idx) => (
-            <article key={`${item.question}-${idx}`} style={{ marginBottom: "1.25rem" }}>
-              <h3>{item.question}</h3>
-              <p style={{ whiteSpace: "pre-line" }}>{item.answer}</p>
-            </article>
-          ))}
-        </section>
-      )}
-    </ContentPage>
-  );
+  return <ContentPage eyebrow={guide.eyebrow} title={guide.title} intro={guide.intro} layout={config.sectionLayouts?.[`guide.${guideKey}`]}>
+    {guide.sections?.map((section, index) => (
+      <section key={index}>
+        {section.heading && <h2>{section.heading}</h2>}
+        <EditorialParagraphs body={section.content} />
+        {section.links.map(({ href, label }, linkIndex) => <p key={linkIndex}><Link href={href}>{label}</Link></p>)}
+      </section>
+    ))}
+    {guide.faqs.length > 0 && <section>
+      <h2>Frequently asked questions</h2>
+      {guide.faqs.map((item, index) => <section key={index}><h3>{item.question}</h3><EditorialParagraphs body={item.answer} /></section>)}
+    </section>}
+    {guide.bottomNote && <p className="note">{guide.bottomNote}</p>}
+  </ContentPage>;
 }

@@ -1,3 +1,5 @@
+import { publishedGuideDefaults } from "@/lib/guide-content";
+import { defaultFooterGroups, defaultHomepageEditorial, defaultHomepageSections, defaultJournal, founderHomepageParagraphs, orderedHomepageSections, type EditorialPage, type FooterGroup, type HomepageEditorial, type HomepageSectionSetting, type JournalContent, type PageMetadataOverride } from "@/lib/site-content";
 import type { Product, ProductVariant } from "@/lib/catalog";
 export type { Product, ProductVariant };
 import { products as defaultProducts } from "@/lib/catalog";
@@ -46,6 +48,7 @@ export type CMSCustomHomepageSection = {
 };
 
 export type CMSSectionLayout = {
+  customAlignment?: boolean;
   textAlign: "left" | "center" | "right";
   image: string;
   imageAlt: string;
@@ -103,6 +106,8 @@ export type CMSPromotions = {
   popupEyebrow: string;
   popupHeading: string;
   popupDescription: string;
+  popupLink?: string;
+  customPopupCopy?: boolean;
   collectionBannerEyebrow: string;
   collectionBannerSubtitle: string;
 };
@@ -148,6 +153,7 @@ export type CMSHomepage = {
   whyZuceroBannerTitle: string;
   whyZuceroBannerSubtitle: string;
   whyZuceroButtonText: string;
+  whyZuceroButtonLink?: string;
   launchListEyebrow: string;
   launchListHeading: string;
   launchListSubtitle: string;
@@ -202,6 +208,8 @@ export type CMSGuidePage = {
   title: string;
   intro: string;
   faqs: CMSFAQItem[];
+  sections?: (CMSSectionBlock & { links: CMSNavLink[] })[];
+  bottomNote?: string;
 };
 
 export type CMSGuides = {
@@ -242,6 +250,12 @@ export type CMSProductDetail = {
 
 export type CMSConfig = {
   homepage: CMSHomepage;
+  homepageSections?: HomepageSectionSetting[];
+  homepageEditorial?: HomepageEditorial;
+  editorialPages?: EditorialPage[];
+  journal?: JournalContent;
+  footerGroups?: FooterGroup[];
+  pageMetadata?: Record<string, PageMetadataOverride>;
   products: Product[];
   catalogVersion?: 1;
   promotions: CMSPromotions;
@@ -334,10 +348,7 @@ export const DEFAULT_CMS_CONFIG: CMSConfig = {
     founderImage: "/images/foundertamanna.webp",
     founderStoryLead:
       "With extensive leadership experience across India and international markets, Tamanna Sharma has spent years understanding the power of brands — and, more importantly, the power of trust.",
-    founderStoryParagraphs: [
-      "For her, Zucero is not just about bringing back traditional sugar alternatives. It is about restoring integrity to a category where claims often blur the truth.",
-      "Her vision is simple: create a modern, conscious food brand that stands for purity without compromise, provenance without pretence, and an unwavering respect for the intelligence of the consumer.",
-    ],
+    founderStoryParagraphs: founderHomepageParagraphs,
     whyZuceroEyebrow: "Why Zucero Exists",
     whyZuceroHeading: "We question what goes into everything else. Why not sugar?",
     whyZuceroParagraphs: [
@@ -355,6 +366,12 @@ export const DEFAULT_CMS_CONFIG: CMSConfig = {
     launchListSubtitle: "Get launch availability, founder notes, and early product access. No noisy inbox.",
     customSections: [],
   },
+  homepageSections: defaultHomepageSections,
+  homepageEditorial: defaultHomepageEditorial,
+  editorialPages: [],
+  journal: defaultJournal,
+  footerGroups: defaultFooterGroups,
+  pageMetadata: {},
   products: JSON.parse(JSON.stringify(defaultProducts)),
   promotions: {
     introductoryPriceText: "Introductory price for first 100 orders only",
@@ -607,7 +624,14 @@ export const DEFAULT_CMS_CONFIG: CMSConfig = {
       ],
     },
   },
-  guides: {
+  guides: publishedGuideDefaults,
+  updatedAt: new Date().toISOString(),
+};
+
+export const CMS_BUCKET = "site-cms";
+export const CMS_CONFIG_PATH = "config/live-site-content.json";
+
+const legacyGuides: CMSGuides = {
     desiKhand: {
       eyebrow: "Educational Guide",
       title: "What Is Desi Khand? Shudh Khand, Organic Khand & Sugar Alternatives",
@@ -652,39 +676,60 @@ export const DEFAULT_CMS_CONFIG: CMSConfig = {
         },
       ],
     },
-  },
-  updatedAt: new Date().toISOString(),
-};
+  };
 
-export const CMS_BUCKET = "site-cms";
-export const CMS_CONFIG_PATH = "config/live-site-content.json";
+const legacyFounderParagraphs = [
+      "For her, Zucero is not just about bringing back traditional sugar alternatives. It is about restoring integrity to a category where claims often blur the truth.",
+      "Her vision is simple: create a modern, conscious food brand that stands for purity without compromise, provenance without pretence, and an unwavering respect for the intelligence of the consumer.",
+    ];
+
+function mergeGuide(key: keyof CMSGuides, saved?: CMSGuidePage): CMSGuidePage {
+  const current = publishedGuideDefaults[key];
+  if (!saved) return current;
+  if (saved.sections !== undefined) return { ...current, ...saved };
+  const legacy = legacyGuides[key];
+  return {
+    ...current,
+    eyebrow: saved.eyebrow === legacy.eyebrow ? current.eyebrow : saved.eyebrow ?? current.eyebrow,
+    title: saved.title === legacy.title ? current.title : saved.title ?? current.title,
+    intro: saved.intro === legacy.intro ? current.intro : saved.intro ?? current.intro,
+    faqs: !Array.isArray(saved.faqs) || JSON.stringify(saved.faqs) === JSON.stringify(legacy.faqs) ? current.faqs : saved.faqs,
+  };
+}
 
 export function mergeWithDefaultCMS(partial?: Partial<CMSConfig> | null): CMSConfig {
   if (!partial) return JSON.parse(JSON.stringify(DEFAULT_CMS_CONFIG));
 
   return {
+    homepageSections: orderedHomepageSections(partial.homepageSections),
+    homepageEditorial: { ...defaultHomepageEditorial, ...partial.homepageEditorial },
+    editorialPages: Array.isArray(partial.editorialPages) ? partial.editorialPages : [],
+    journal: { ...defaultJournal, ...partial.journal },
+    footerGroups: Array.isArray(partial.footerGroups) ? partial.footerGroups : defaultFooterGroups,
+    pageMetadata: partial.pageMetadata ?? {},
     homepage: {
       ...DEFAULT_CMS_CONFIG.homepage,
       ...(partial.homepage ?? {}),
-      storyCarousel: Array.isArray(partial.homepage?.storyCarousel) && partial.homepage.storyCarousel.length > 0
+      storyCarousel: Array.isArray(partial.homepage?.storyCarousel)
         ? partial.homepage.storyCarousel
         : DEFAULT_CMS_CONFIG.homepage.storyCarousel,
-      highlights: Array.isArray(partial.homepage?.highlights) && partial.homepage.highlights.length > 0
+      highlights: Array.isArray(partial.homepage?.highlights)
         ? partial.homepage.highlights
         : DEFAULT_CMS_CONFIG.homepage.highlights,
-      sugarProblemParagraphs: Array.isArray(partial.homepage?.sugarProblemParagraphs) && partial.homepage.sugarProblemParagraphs.length > 0
+      sugarProblemParagraphs: Array.isArray(partial.homepage?.sugarProblemParagraphs)
         ? partial.homepage.sugarProblemParagraphs
         : DEFAULT_CMS_CONFIG.homepage.sugarProblemParagraphs,
-      natureSolutionParagraphs: Array.isArray(partial.homepage?.natureSolutionParagraphs) && partial.homepage.natureSolutionParagraphs.length > 0
+      natureSolutionParagraphs: Array.isArray(partial.homepage?.natureSolutionParagraphs)
         ? partial.homepage.natureSolutionParagraphs
         : DEFAULT_CMS_CONFIG.homepage.natureSolutionParagraphs,
-      philosophyPoints: Array.isArray(partial.homepage?.philosophyPoints) && partial.homepage.philosophyPoints.length > 0
+      philosophyPoints: Array.isArray(partial.homepage?.philosophyPoints)
         ? partial.homepage.philosophyPoints
         : DEFAULT_CMS_CONFIG.homepage.philosophyPoints,
-      founderStoryParagraphs: Array.isArray(partial.homepage?.founderStoryParagraphs) && partial.homepage.founderStoryParagraphs.length > 0
+      founderStoryParagraphs: Array.isArray(partial.homepage?.founderStoryParagraphs)
+        && JSON.stringify(partial.homepage.founderStoryParagraphs) !== JSON.stringify(legacyFounderParagraphs)
         ? partial.homepage.founderStoryParagraphs
         : DEFAULT_CMS_CONFIG.homepage.founderStoryParagraphs,
-      whyZuceroParagraphs: Array.isArray(partial.homepage?.whyZuceroParagraphs) && partial.homepage.whyZuceroParagraphs.length > 0
+      whyZuceroParagraphs: Array.isArray(partial.homepage?.whyZuceroParagraphs)
         ? partial.homepage.whyZuceroParagraphs
         : DEFAULT_CMS_CONFIG.homepage.whyZuceroParagraphs,
       collectionProductStories: {
@@ -717,7 +762,7 @@ export function mergeWithDefaultCMS(partial?: Partial<CMSConfig> | null): CMSCon
     ourStory: {
       ...DEFAULT_CMS_CONFIG.ourStory,
       ...(partial.ourStory ?? {}),
-      storyParagraphs: Array.isArray(partial.ourStory?.storyParagraphs) && partial.ourStory.storyParagraphs.length > 0
+      storyParagraphs: Array.isArray(partial.ourStory?.storyParagraphs)
         ? partial.ourStory.storyParagraphs
         : DEFAULT_CMS_CONFIG.ourStory.storyParagraphs,
     },
@@ -728,7 +773,7 @@ export function mergeWithDefaultCMS(partial?: Partial<CMSConfig> | null): CMSCon
     header: {
       ...DEFAULT_CMS_CONFIG.header,
       ...(partial.header ?? {}),
-      navLinks: Array.isArray(partial.header?.navLinks) && partial.header.navLinks.length > 0
+      navLinks: Array.isArray(partial.header?.navLinks)
         ? partial.header.navLinks
         : DEFAULT_CMS_CONFIG.header.navLinks,
     },
@@ -756,35 +801,35 @@ export function mergeWithDefaultCMS(partial?: Partial<CMSConfig> | null): CMSCon
       shipping: {
         ...DEFAULT_CMS_CONFIG.policies.shipping,
         ...(partial.policies?.shipping ?? {}),
-        sections: Array.isArray(partial.policies?.shipping?.sections) && partial.policies.shipping.sections.length > 0
+        sections: Array.isArray(partial.policies?.shipping?.sections)
           ? partial.policies.shipping.sections
           : DEFAULT_CMS_CONFIG.policies.shipping.sections,
       },
       returns: {
         ...DEFAULT_CMS_CONFIG.policies.returns,
         ...(partial.policies?.returns ?? {}),
-        sections: Array.isArray(partial.policies?.returns?.sections) && partial.policies.returns.sections.length > 0
+        sections: Array.isArray(partial.policies?.returns?.sections)
           ? partial.policies.returns.sections
           : DEFAULT_CMS_CONFIG.policies.returns.sections,
       },
       refunds: {
         ...DEFAULT_CMS_CONFIG.policies.refunds,
         ...(partial.policies?.refunds ?? {}),
-        sections: Array.isArray(partial.policies?.refunds?.sections) && partial.policies.refunds.sections.length > 0
+        sections: Array.isArray(partial.policies?.refunds?.sections)
           ? partial.policies.refunds.sections
           : DEFAULT_CMS_CONFIG.policies.refunds.sections,
       },
       privacy: {
         ...DEFAULT_CMS_CONFIG.policies.privacy,
         ...(partial.policies?.privacy ?? {}),
-        sections: Array.isArray(partial.policies?.privacy?.sections) && partial.policies.privacy.sections.length > 0
+        sections: Array.isArray(partial.policies?.privacy?.sections)
           ? partial.policies.privacy.sections
           : DEFAULT_CMS_CONFIG.policies.privacy.sections,
       },
       terms: {
         ...DEFAULT_CMS_CONFIG.policies.terms,
         ...(partial.policies?.terms ?? {}),
-        sections: Array.isArray(partial.policies?.terms?.sections) && partial.policies.terms.sections.length > 0
+        sections: Array.isArray(partial.policies?.terms?.sections)
           ? partial.policies.terms.sections
           : DEFAULT_CMS_CONFIG.policies.terms.sections,
       },
@@ -797,20 +842,8 @@ export function mergeWithDefaultCMS(partial?: Partial<CMSConfig> | null): CMSCon
         : DEFAULT_CMS_CONFIG.typography.uploadedFonts,
     },
     guides: {
-      desiKhand: {
-        ...DEFAULT_CMS_CONFIG.guides.desiKhand,
-        ...(partial.guides?.desiKhand ?? {}),
-        faqs: Array.isArray(partial.guides?.desiKhand?.faqs) && partial.guides.desiKhand.faqs.length > 0
-          ? partial.guides.desiKhand.faqs
-          : DEFAULT_CMS_CONFIG.guides.desiKhand.faqs,
-      },
-      sugarAlternatives: {
-        ...DEFAULT_CMS_CONFIG.guides.sugarAlternatives,
-        ...(partial.guides?.sugarAlternatives ?? {}),
-        faqs: Array.isArray(partial.guides?.sugarAlternatives?.faqs) && partial.guides.sugarAlternatives.faqs.length > 0
-          ? partial.guides.sugarAlternatives.faqs
-          : DEFAULT_CMS_CONFIG.guides.sugarAlternatives.faqs,
-      },
+      desiKhand: mergeGuide("desiKhand", partial.guides?.desiKhand),
+      sugarAlternatives: mergeGuide("sugarAlternatives", partial.guides?.sugarAlternatives),
     },
     customPages: partial.customPages ?? {},
     updatedAt: partial.updatedAt || DEFAULT_CMS_CONFIG.updatedAt,
@@ -818,9 +851,14 @@ export function mergeWithDefaultCMS(partial?: Partial<CMSConfig> | null): CMSCon
 }
 
 export function publicCMSConfig(config: CMSConfig): CMSConfig {
-  if (config.catalogVersion !== 1) return config;
-  return {
+  const visible = {
     ...config,
+    editorialPages: config.editorialPages?.filter((page) => page.visible),
+    journal: config.journal && { ...config.journal, articles: config.journal.articles.filter((article) => article.visible) },
+  };
+  if (config.catalogVersion !== 1) return visible;
+  return {
+    ...visible,
     products: config.products
       .filter((product) => product.status !== "hidden")
       .map((product) => ({

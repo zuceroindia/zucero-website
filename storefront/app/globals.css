@@ -1204,8 +1204,6 @@ footer{grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr));align-items
 }
 
 /* Align homepage copy blocks deliberately, independent of saved CMS alignment settings. */
-.home-page .hero-copy{text-align:left!important}
-.home-page .hero-copy .button-row,.home-page .hero-copy .hero-labels{justify-content:flex-start!important}
 .home-page .hero-proofs-track>span{text-align:left}
 .home-page .hero-proof-copy{text-align:left}
 .home-page .problem .cms-section-layout-copy,.home-page .problem .section-copy{text-align:center!important}

@@ -1,3 +1,4 @@
+import { siteContentIssue } from "@/lib/site-content-validation";
 import { validateCatalog } from "@/lib/catalog-editor";
 import { NextResponse } from "next/server";
 import {
@@ -48,6 +49,8 @@ async function update(request: Request, rollback: boolean) {
       return NextResponse.json({ error: "The website content payload is invalid." }, { status: 400 });
     }
     if (!snapshot) {
+      const contentError = siteContentIssue(config);
+      if (contentError) return NextResponse.json({ error: contentError }, { status: 400 });
       const catalog = validateCatalog(config.products);
       if ("error" in catalog) return NextResponse.json({ error: catalog.error }, { status: 400 });
       config = { ...config, catalogVersion: 1, products: catalog.products };

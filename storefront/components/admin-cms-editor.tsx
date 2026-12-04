@@ -22,6 +22,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { HomepageEditorialFields, HomepageOrderEditor, LinkFields, NavigationEditor, OrderedFields, PageAndJournalEditor, TextField } from "@/components/admin-site-content";
 import { AdminCatalogEditor } from "@/components/admin-catalog-editor";
 import { validateCatalog } from "@/lib/catalog-editor";
 import { AdminCouponManager } from "@/components/admin-coupon-manager";
@@ -35,6 +36,7 @@ import type {
 
 type MainTab =
   | "homepage"
+  | "pages"
   | "products"
   | "ourStory"
   | "contact"
@@ -48,6 +50,7 @@ type MainTab =
   | "commits";
 
 type HomeSubTab =
+  | "order"
   | "hero"
   | "storyCarousel"
   | "collection"
@@ -479,7 +482,7 @@ export function AdminCMSEditor() {
             <select
               style={inputStyle}
               value={current.textAlign || "left"}
-              onChange={(e) => updateLayout({ textAlign: e.target.value as CMSSectionLayout["textAlign"] })}
+              onChange={(e) => updateLayout({ textAlign: e.target.value as CMSSectionLayout["textAlign"], customAlignment: true })}
             >
               <option value="left">Left Align</option>
               <option value="center">Center Align</option>
@@ -626,7 +629,7 @@ export function AdminCMSEditor() {
     );
   };
 
-  const homeLayoutMeta: Record<Exclude<HomeSubTab, "customSections">, { key: string; label: string; imageEnabled: boolean; imageNote?: string }> = {
+  const homeLayoutMeta: Record<Exclude<HomeSubTab, "customSections" | "order">, { key: string; label: string; imageEnabled: boolean; imageNote?: string }> = {
     hero: { key: "homepage.hero", label: "Hero Banner", imageEnabled: false, imageNote: "Use the Hero Poster Image control above. Alignment changes the hero copy." },
     storyCarousel: { key: "homepage.storyCarousel", label: "Story Carousel", imageEnabled: false, imageNote: "Each story slide already has its own image. Alignment changes all carousel card captions." },
     collection: { key: "homepage.collection", label: "The Collection", imageEnabled: true },
@@ -822,6 +825,7 @@ export function AdminCMSEditor() {
       >
         {[
           { id: "homepage", label: "🏠 Homepage", icon: Globe },
+          { id: "pages", label: "Pages & Journal", icon: BookOpen },
           { id: "products", label: "Products", icon: Package },
           { id: "ourStory", label: "📖 Our Story", icon: BookOpen },
           { id: "contact", label: "📞 Contact Us", icon: Phone },
@@ -896,6 +900,7 @@ export function AdminCMSEditor() {
           {/* Sub Navigation */}
           <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
             {[
+              { id: "order", label: "Section Order" },
               { id: "hero", label: "Hero Banner" },
               { id: "storyCarousel", label: "Story Carousel" },
               { id: "collection", label: "04 · Collection Page" },
@@ -923,6 +928,19 @@ export function AdminCMSEditor() {
             ))}
           </div>
 
+          {homeSubTab === "order" && <HomepageOrderEditor config={config} onChange={setConfig} />}
+          {homeSubTab === "whyZucero" && <div style={cardStyle}>
+            <TextField label="Banner button destination" value={config.homepage.whyZuceroButtonLink ?? ""}
+              onChange={(whyZuceroButtonLink) => setConfig({ ...config, homepage: { ...config.homepage, whyZuceroButtonLink } })} />
+          </div>}
+          {homeSubTab === "hero" && <div style={cardStyle}>
+            <h3>Hero quick links</h3>
+            <LinkFields links={config.homepage.heroQuickLinks} onChange={(heroQuickLinks) => setConfig({
+              ...config, homepage: { ...config.homepage, heroQuickLinks },
+            })} />
+          </div>}
+          {(homeSubTab === "craft" || homeSubTab === "slowSweetness" || homeSubTab === "founder" || homeSubTab === "rituals" || homeSubTab === "journal")
+            && <HomepageEditorialFields config={config} onChange={setConfig} section={homeSubTab} />}
           {/* Sub-section: Hero */}
           {homeSubTab === "hero" && (
             <div style={cardStyle}>
@@ -1975,6 +1993,15 @@ export function AdminCMSEditor() {
                         }}
                         style={{ padding: "0.35rem 0.55rem", border: "1px solid #fecaca", background: "#fef2f2", color: "#991b1b", borderRadius: "4px", display: "inline-flex", alignItems: "center", gap: "0.3rem", fontSize: "0.72rem", fontWeight: 700, cursor: "pointer" }}
                       ><Trash2 size={14} /> Delete Section</button>
+                      {([-1, 1] as const).map((direction) => (
+                        <button type="button" key={direction} disabled={idx + direction < 0 || idx + direction >= config.homepage.customSections.length}
+                          onClick={() => {
+                            const customSections = [...config.homepage.customSections];
+                            [customSections[idx], customSections[idx + direction]] = [customSections[idx + direction], customSections[idx]];
+                            setConfig({ ...config, homepage: { ...config.homepage, customSections } });
+                          }}>Move {direction === -1 ? "up" : "down"}</button>
+                      ))}
+
                     </div>
                   </div>
 
@@ -2092,8 +2119,8 @@ export function AdminCMSEditor() {
             </div>
           )}
 
-          {homeSubTab !== "customSections" && (() => {
-            const meta = homeLayoutMeta[homeSubTab as Exclude<HomeSubTab, "customSections">];
+          {homeSubTab !== "customSections" && homeSubTab !== "order" && (() => {
+            const meta = homeLayoutMeta[homeSubTab as Exclude<HomeSubTab, "customSections" | "order">];
             return renderSectionLayoutControls(meta.key, meta.label, {
               imageEnabled: meta.imageEnabled,
               imageNote: meta.imageNote,
@@ -2105,6 +2132,7 @@ export function AdminCMSEditor() {
       {/* ========================================================================= */}
       {/* 2. PRODUCTS TAB                                                           */}
       {/* ========================================================================= */}
+      {activeTab === "pages" && <PageAndJournalEditor config={config} onChange={setConfig} upload={handleImageUpload} />}
       {activeTab === "products" && (
         <div style={{ display: "grid", gap: "1.25rem" }}>
           <AdminCatalogEditor
@@ -2286,6 +2314,9 @@ export function AdminCMSEditor() {
           </h3>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1rem" }}>
             <div>
+              <TextField label="Contact page label" value={config.contact.eyebrow} onChange={(eyebrow) => setConfig({ ...config, contact: { ...config.contact, eyebrow } })} />
+              <TextField label="Contact page title" value={config.contact.title} onChange={(title) => setConfig({ ...config, contact: { ...config.contact, title } })} />
+              <TextField label="Contact page introduction" value={config.contact.intro} onChange={(intro) => setConfig({ ...config, contact: { ...config.contact, intro } })} multiline />
               <label style={labelStyle}>Support Email</label>
               <input
                 style={inputStyle}
@@ -2413,62 +2444,13 @@ export function AdminCMSEditor() {
                       onChange={(e) => updatePolicy({ intro: e.target.value })}
                     />
                   </div>
-                  <div>
-                    <label style={labelStyle}>Policy Clauses &amp; Sections</label>
-                    <div style={{ display: "grid", gap: "0.85rem" }}>
-                      {(currentPolicy.sections || []).map((sec, idx) => (
-                        <div key={idx} style={{ background: "#fbf9f4", padding: "1rem", borderRadius: "8px", border: "1px solid #e2dac9" }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.4rem" }}>
-                            <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#8a6616" }}>Clause {idx + 1}</span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const nextSecs = currentPolicy.sections.filter((_, i) => i !== idx);
-                                updatePolicy({ sections: nextSecs });
-                              }}
-                              style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: "4px", padding: "0.2rem 0.5rem", color: "#991b1b", fontSize: "0.72rem", cursor: "pointer" }}
-                            >
-                              Remove Clause
-                            </button>
-                          </div>
-                          <div style={{ marginBottom: "0.5rem" }}>
-                            <label style={{ ...labelStyle, fontSize: "0.72rem" }}>Clause Heading</label>
-                            <input
-                              style={inputStyle}
-                              value={sec.heading}
-                              onChange={(e) => {
-                                const nextSecs = [...currentPolicy.sections];
-                                nextSecs[idx] = { ...nextSecs[idx], heading: e.target.value };
-                                updatePolicy({ sections: nextSecs });
-                              }}
-                            />
-                          </div>
-                          <div>
-                            <label style={{ ...labelStyle, fontSize: "0.72rem" }}>Clause Content</label>
-                            <textarea
-                              style={textareaStyle}
-                              value={sec.content}
-                              onChange={(e) => {
-                                const nextSecs = [...currentPolicy.sections];
-                                nextSecs[idx] = { ...nextSecs[idx], content: e.target.value };
-                                updatePolicy({ sections: nextSecs });
-                              }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const nextSecs = [...(currentPolicy.sections || []), { heading: "New Clause Heading", content: "New clause explanation..." }];
-                          updatePolicy({ sections: nextSecs });
-                        }}
-                        style={{ alignSelf: "start", padding: "0.45rem 0.9rem", background: "#f7f3e8", border: "1px solid #dcd4c4", borderRadius: "6px", fontSize: "0.8rem", fontWeight: 600, cursor: "pointer" }}
-                      >
-                        + Add Policy Clause
-                      </button>
-                    </div>
-                  </div>
+                  <h4>Policy clauses</h4>
+                  <OrderedFields label="clause" items={currentPolicy.sections} onChange={(sections) => updatePolicy({ sections })}
+                    create={() => ({ heading: "", content: "" })} row={(clause, update) => <>
+                      <TextField label="Clause heading" value={clause.heading} onChange={(heading) => update({ ...clause, heading })} />
+                      <TextField label="Clause content" value={clause.content} onChange={(content) => update({ ...clause, content })} multiline />
+                    </>} />
+                  <TextField label="Policy note" value={currentPolicy.bottomNote ?? ""} onChange={(bottomNote) => updatePolicy({ bottomNote })} multiline />
                 </div>
               </div>
             );
@@ -2524,6 +2506,14 @@ export function AdminCMSEditor() {
                   Editing: {currentGuide.title}
                 </h3>
                 <div style={{ display: "grid", gap: "1rem" }}>
+                  <OrderedFields label="guide section" items={currentGuide.sections ?? []}
+                    onChange={(sections) => updateGuide({ sections })} create={() => ({ heading: "", content: "", links: [] })}
+                    row={(section, update) => <>
+                      <TextField label="Section heading" value={section.heading} onChange={(heading) => update({ ...section, heading })} />
+                      <TextField label="Section text" value={section.content} onChange={(content) => update({ ...section, content })} multiline />
+                      <LinkFields links={section.links} onChange={(links) => update({ ...section, links })} />
+                    </>} />
+                  <TextField label="Guide note" value={currentGuide.bottomNote ?? ""} onChange={(bottomNote) => updateGuide({ bottomNote })} multiline />
                   <div>
                     <label style={labelStyle}>Eyebrow</label>
                     <input
@@ -2548,62 +2538,12 @@ export function AdminCMSEditor() {
                       onChange={(e) => updateGuide({ intro: e.target.value })}
                     />
                   </div>
-                  <div>
-                    <label style={labelStyle}>Frequently Asked Questions</label>
-                    <div style={{ display: "grid", gap: "0.75rem" }}>
-                      {(currentGuide.faqs || []).map((faq, idx) => (
-                        <div key={idx} style={{ background: "#fbf9f4", padding: "0.85rem", borderRadius: "8px", border: "1px solid #e2dac9" }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.3rem" }}>
-                            <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#8a6616" }}>FAQ 0{idx + 1}</span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const next = currentGuide.faqs.filter((_, i) => i !== idx);
-                                updateGuide({ faqs: next });
-                              }}
-                              style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: "4px", padding: "0.2rem 0.5rem", color: "#991b1b", fontSize: "0.72rem", cursor: "pointer" }}
-                            >
-                              Remove
-                            </button>
-                          </div>
-                          <div style={{ marginBottom: "0.4rem" }}>
-                            <label style={{ ...labelStyle, fontSize: "0.7rem" }}>Question</label>
-                            <input
-                              style={inputStyle}
-                              value={faq.question}
-                              onChange={(e) => {
-                                const next = [...currentGuide.faqs];
-                                next[idx] = { ...next[idx], question: e.target.value };
-                                updateGuide({ faqs: next });
-                              }}
-                            />
-                          </div>
-                          <div>
-                            <label style={{ ...labelStyle, fontSize: "0.7rem" }}>Answer</label>
-                            <textarea
-                              style={textareaStyle}
-                              value={faq.answer}
-                              onChange={(e) => {
-                                const next = [...currentGuide.faqs];
-                                next[idx] = { ...next[idx], answer: e.target.value };
-                                updateGuide({ faqs: next });
-                              }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const next = [...(currentGuide.faqs || []), { question: "New Question?", answer: "Answer..." }];
-                          updateGuide({ faqs: next });
-                        }}
-                        style={{ alignSelf: "start", padding: "0.4rem 0.8rem", background: "#f7f3e8", border: "1px solid #dcd4c4", borderRadius: "6px", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer" }}
-                      >
-                        + Add FAQ
-                      </button>
-                    </div>
-                  </div>
+                  <h4>Frequently asked questions</h4>
+                  <OrderedFields label="FAQ" items={currentGuide.faqs} onChange={(faqs) => updateGuide({ faqs })}
+                    create={() => ({ question: "", answer: "" })} row={(faq, update) => <>
+                      <TextField label="Question" value={faq.question} onChange={(question) => update({ ...faq, question })} />
+                      <TextField label="Answer" value={faq.answer} onChange={(answer) => update({ ...faq, answer })} multiline />
+                    </>} />
                 </div>
               </div>
             );
@@ -2622,6 +2562,7 @@ export function AdminCMSEditor() {
       {/* ========================================================================= */}
       {activeTab === "headerFooter" && (
         <div style={{ display: "grid", gap: "1.25rem" }}>
+          <NavigationEditor config={config} onChange={setConfig} />
           {/* Header Announcement Bar */}
           <div style={cardStyle}>
             <h3 style={{ margin: "0 0 1rem", fontSize: "1.05rem", color: "#102218" }}>
@@ -2744,6 +2685,8 @@ export function AdminCMSEditor() {
             </div>
           </div>
 
+          <div style={cardStyle}><TextField label="Footer copyright" value={config.footer.copyrightText}
+            onChange={(copyrightText) => setConfig({ ...config, footer: { ...config.footer, copyrightText } })} /></div>
           {/* Social Links */}
           <div style={cardStyle}>
             <h3 style={{ margin: "0 0 1rem", fontSize: "1.05rem", color: "#102218" }}>
@@ -2934,11 +2877,13 @@ export function AdminCMSEditor() {
                     onChange={(e) =>
                       setConfig({
                         ...config,
-                        promotions: { ...config.promotions, popupDescription: e.target.value },
+                        promotions: { ...config.promotions, popupDescription: e.target.value, customPopupCopy: true },
                       })
                     }
                   />
                 </div>
+                <TextField label="Popup link destination" value={config.promotions.popupLink ?? ""}
+                  onChange={(popupLink) => setConfig({ ...config, promotions: { ...config.promotions, popupLink } })} />
               </div>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { storefrontMetadata } from "@/lib/cms-metadata";
 import type { Metadata } from "next";
 import { CollectionSection } from "@/components/heritage-sections";
 import { SiteFooter } from "@/components/site-footer";
@@ -8,7 +9,7 @@ import { absoluteUrl, DEFAULT_OG_IMAGE, safeJsonLd } from "@/lib/seo";
 const title = "Desi Khand & Khand Mishri Collection";
 const description = "Shop Zucero Desi Khand and Original Brown Khand Mishri, traditional Indian sugarcane sweetness with clear ingredients, sizes, pricing and product information.";
 
-export const metadata: Metadata = {
+const defaultMetadata: Metadata = {
   title,
   description,
   keywords: ["Desi Khand", "Khand sugar", "Shudh Khand", "Khand Mishri", "Dhage Wali Mishri", "traditional Indian sugar", "sugar alternatives", "natural sugar alternatives"],
@@ -27,6 +28,10 @@ export const metadata: Metadata = {
     images: [DEFAULT_OG_IMAGE],
   },
 };
+
+export function generateMetadata() {
+  return storefrontMetadata("/products", defaultMetadata);
+}
 
 export default async function ProductsPage() {
   const { products } = await getLiveCMSConfig();

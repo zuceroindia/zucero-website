@@ -1,18 +1,9 @@
+import { storefrontMetadata } from "@/lib/cms-metadata";
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
-import { ArrowDown, ArrowRight, FlaskConical, Leaf, PackageCheck, Sparkles, Sun } from "lucide-react";
-import { Header } from "@/components/header";
-import { LocationConsent } from "@/components/location-consent";
-import { HeritageSections, PhilosophySection } from "@/components/heritage-sections";
-import { SiteFooter } from "@/components/site-footer";
-import { StoryCarousel } from "@/components/story-carousel";
-import { SectionDivider } from "@/components/section-divider";
-import { LaunchListForm } from "@/components/launch-list-form";
+import { HomepageContent } from "@/components/homepage-content";
 import { absoluteUrl, DEFAULT_OG_IMAGE } from "@/lib/seo";
-import { CustomerFeedbackSection } from "@/components/customer-feedback-section";
 
-export const metadata: Metadata = {
+const defaultMetadata: Metadata = {
   title: "Desi Khand & Traditional Sugar Alternatives",
   description: "Explore Zucero Desi Khand and Khand Mishri, traditional Indian sugarcane sweetness with transparent ingredients, thoughtful craft and a modern health-conscious approach.",
   keywords: ["Desi Khand", "Khand sugar", "Shudh Khand", "traditional Khand", "Khand Mishri", "sugar alternatives", "natural sugar alternatives", "health and wellness", "traditional Indian sugar"],
@@ -32,29 +23,10 @@ export const metadata: Metadata = {
   },
 };
 
-import {
-  DynamicHeroSection,
-  DynamicProblemSection,
-  DynamicNatureSection,
-  DynamicCustomSections,
-  DynamicWhyZuceroSection,
-  DynamicLaunchListSection,
-} from "@/components/dynamic-home-sections";
+export function generateMetadata() {
+  return storefrontMetadata("/", defaultMetadata);
+}
 
 export default function Home() {
-  return (
-    <main className="home-page">
-      <DynamicHeroSection />
-      <StoryCarousel />
-      <DynamicProblemSection />
-      <DynamicNatureSection />
-      <HeritageSections philosophy={<PhilosophySection />} />
-      <DynamicCustomSections />
-      <DynamicWhyZuceroSection />
-      <CustomerFeedbackSection />
-      <DynamicLaunchListSection />
-      <SiteFooter />
-      <LocationConsent />
-    </main>
-  );
+  return <HomepageContent />;
 }

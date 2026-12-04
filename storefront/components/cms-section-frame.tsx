@@ -70,3 +70,13 @@ export function CMSSectionFrame({
 export function cmsTextAlign(layout?: CMSSectionLayout) {
   return layout?.textAlign || "left";
 }
+
+export function centeredLayout(layout?: CMSSectionLayout): CMSSectionLayout {
+  return {
+    image: "",
+    imageAlt: "",
+    imagePosition: "none",
+    ...layout,
+    textAlign: layout?.customAlignment ? layout.textAlign : "center",
+  };
+}

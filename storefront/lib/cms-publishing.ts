@@ -38,8 +38,15 @@ export async function getEditableCMSConfig() {
   }
   if (saved?.catalogVersion === 1 && typeof saved.updatedAt === "string") {
     const catalog = await download(HISTORY_BUCKET, catalogPath(saved.updatedAt));
-    if (!Array.isArray(catalog)) throw new Error("The editable product catalog is missing.");
-    saved.products = catalog;
+    if (Array.isArray(catalog)) {
+      saved.products = catalog;
+    } else if (Array.isArray(catalog?.products)) {
+      saved.products = catalog.products;
+      saved.editorialPages = catalog.editorialPages;
+      saved.journal = catalog.journal;
+    } else {
+      throw new Error("The editable website revision is missing.");
+    }
   }
   const config = mergeWithDefaultCMS(saved);
   config.updatedAt = typeof saved?.updatedAt === "string" ? saved.updatedAt : EMPTY_REVISION;
@@ -109,7 +116,11 @@ export async function publishCMS(
   // Archive the previous version before replacing the live object.
   await upload(HISTORY_BUCKET, HISTORY_PATH, nextHistory);
   if (config.catalogVersion === 1) {
-    await upload(HISTORY_BUCKET, catalogPath(config.updatedAt), config.products);
+    await upload(HISTORY_BUCKET, catalogPath(config.updatedAt), {
+      products: config.products,
+      editorialPages: config.editorialPages,
+      journal: config.journal,
+    });
   }
   await upload(CMS_BUCKET, CMS_CONFIG_PATH, publicCMSConfig(config));
   return { config, commits: historyMetadata(nextHistory) };
@@ -120,6 +131,7 @@ export function isEditableCMSConfig(value: unknown): value is CMSConfig {
   const input = value as Record<string, unknown>;
   return Object.entries(DEFAULT_CMS_CONFIG).every(([key, defaultValue]) => {
     const field = input[key];
+    if (field === undefined && ["editorialPages", "homepageSections", "homepageEditorial", "journal", "footerGroups", "pageMetadata"].includes(key)) return true;
     if (Array.isArray(defaultValue)) return Array.isArray(field);
     if (defaultValue && typeof defaultValue === "object") {
       return !!field && typeof field === "object" && !Array.isArray(field);

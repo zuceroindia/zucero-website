@@ -6,7 +6,7 @@ const siteUrl = "https://www.thegoodsugar.in";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { products } = await getLiveCMSConfig();
+  const { products, editorialPages } = await getLiveCMSConfig();
   const staticRoutes = [
     "",
     "/products",
@@ -34,5 +34,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
-  return [...staticEntries, ...productEntries];
+  const pages = (editorialPages ?? []).filter((page) => page.visible).map(({ slug }) => ({
+    url: `${siteUrl}/pages/${slug}`,
+  }));
+  return [...staticEntries, ...productEntries, ...pages];
 }
